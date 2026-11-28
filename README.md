@@ -32,4 +32,4 @@ $env:ConnectionStrings__ParkTheBus = "Host=localhost;Database=park_the_bus;Usern
 dotnet run --project api/ParkTheBus.Api
 ```
 
-That password is only the local database. `dotnet test api/ParkTheBus.slnx` starts its own PostgreSQL 16 container and calls the routes.
+That password is only the local database. `dotnet test api/ParkTheBus.slnx` starts its own PostgreSQL 16 container and runs the matching, scoring, play, and report tests. The SQL smoke file `db/001_schema_test.sql` remains a separate psql check.

@@ -1,6 +1,6 @@
 -- Smoke test for db/001_schema.sql. Issues #10, #54, #56, and #21.
 -- Rolls back. Apply db/004_tier_assignment.sql first so the tier bounds exist.
--- This is not the xUnit suite in issue #26.
+-- This is not the xUnit suite in issue #26 (api/ParkTheBus.Api.Tests).
 --
 -- #54 adds the cases the first pass left out: curly apostrophes, a
 -- hyphen and a period inside a match, a swapped pair and a missing
