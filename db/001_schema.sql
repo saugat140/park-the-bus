@@ -16,6 +16,7 @@
 -- The test file rolls back. It does not leave players behind.
 -- Tier points below are the game scale. Issue #56.
 -- The rarity bounds and the fame mapping are db/004_tier_assignment.sql.
+-- Nightly blend of fame prior and observed counts is db/005_rarity_recompute.sql.
 
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE EXTENSION IF NOT EXISTS unaccent;
