@@ -30,7 +30,7 @@ public sealed class TodayPuzzleTests(PostgresFixture postgres) : IDisposable
 
         Assert.NotNull(puzzle);
         Assert.Equal(new DateOnly(2026, 11, 23), puzzle.PuzzleDate);
-        Assert.Equal(3, puzzle.Prompts.Count);
+        Assert.Equal(5, puzzle.Prompts.Count);
         Assert.Equal((short)1, puzzle.Prompts[0].Position);
         Assert.Equal(await PromptId("Name a forward from the sample"), puzzle.Prompts[0].PromptId);
         Assert.Equal("Name a forward from the sample", puzzle.Prompts[0].Text);
@@ -39,6 +39,10 @@ public sealed class TodayPuzzleTests(PostgresFixture postgres) : IDisposable
         Assert.Equal("Name a club from the sample", puzzle.Prompts[1].Text);
         Assert.Equal((short)4, puzzle.Prompts[2].Position);
         Assert.Equal("Name a Ronaldo", puzzle.Prompts[2].Text);
+        Assert.Equal((short)5, puzzle.Prompts[3].Position);
+        Assert.Equal("Name a squad player", puzzle.Prompts[3].Text);
+        Assert.Equal((short)6, puzzle.Prompts[4].Position);
+        Assert.Equal("Name either Müller", puzzle.Prompts[4].Text);
 
         AssertAbsent(raw);
     }
