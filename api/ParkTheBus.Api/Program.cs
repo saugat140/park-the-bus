@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Npgsql;
 using ParkTheBus.Api.Play;
 using ParkTheBus.Api.Puzzles;
+using ParkTheBus.Api.Rarity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +22,8 @@ builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<TodayPuzzleReader>();
 builder.Services.AddSingleton<PromptPlayService>();
 builder.Services.AddSingleton<AnswerReportService>();
+builder.Services.AddSingleton<RarityRecomputeService>();
+builder.Services.AddHostedService<RarityRecomputeHostedService>();
 builder.Services.AddControllers();
 builder.Services.AddRateLimiter(options =>
 {
