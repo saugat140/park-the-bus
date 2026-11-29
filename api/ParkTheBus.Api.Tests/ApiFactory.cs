@@ -13,6 +13,8 @@ internal sealed class ApiFactory(string connectionString, TestClock clock) : Web
         builder.UseSetting("Game:PlayPermitLimit", "10000");
         builder.UseSetting("Game:PlayWindowSeconds", "60");
         builder.UseSetting("Game:PromptDurationSeconds", "25");
+        builder.UseSetting("Game:EnableRarityRecomputeHostedService", "false");
+        builder.UseSetting("Game:RarityPriorStrength", "20");
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<TimeProvider>();

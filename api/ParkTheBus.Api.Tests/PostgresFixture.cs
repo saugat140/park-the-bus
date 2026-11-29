@@ -12,28 +12,55 @@ public sealed class PostgresFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
-        var schema = await File.ReadAllTextAsync(FindSchema());
         await using var dataSource = NpgsqlDataSource.Create(ConnectionString);
-        await using (var apply = dataSource.CreateCommand(schema))
+        foreach (var relative in new[]
+                 {
+                     Path.Combine("db", "001_schema.sql"),
+                     Path.Combine("db", "004_tier_assignment.sql"),
+                     Path.Combine("db", "005_rarity_recompute.sql")
+                 })
+        {
+            var path = FindRepoFile(relative);
+            var sql = await File.ReadAllTextAsync(path);
+            await using var apply = dataSource.CreateCommand(sql);
             await apply.ExecuteNonQueryAsync();
+        }
+
         await using (var seed = dataSource.CreateCommand(SeedSql))
             await seed.ExecuteNonQueryAsync();
     }
 
+    // Play and rarity tests write submissions and may rewrite tiers. Put the
+    // curated answer metadata back so later tests see the seed scale.
+    public async Task ResetDynamicDataAsync()
+    {
+        await using var dataSource = NpgsqlDataSource.Create(ConnectionString);
+        await using (var clear = dataSource.CreateCommand(
+                         """
+                         DELETE FROM answer_reports;
+                         DELETE FROM submissions;
+                         DELETE FROM prompt_starts;
+                         """))
+            await clear.ExecuteNonQueryAsync();
+
+        await using (var restore = dataSource.CreateCommand(RestoreAnswerMetaSql))
+            await restore.ExecuteNonQueryAsync();
+    }
+
     public async Task DisposeAsync() => await _container.DisposeAsync();
 
-    private static string FindSchema()
+    private static string FindRepoFile(string relativePath)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
         {
-            var candidate = Path.Combine(dir.FullName, "db", "001_schema.sql");
+            var candidate = Path.Combine(dir.FullName, relativePath);
             if (File.Exists(candidate))
                 return candidate;
             dir = dir.Parent;
         }
 
-        throw new InvalidOperationException("db/001_schema.sql was not found above the test output.");
+        throw new InvalidOperationException($"{relativePath} was not found above the test output.");
     }
 
     // Matching fixtures mirror db/001_schema_test.sql (#54). UTF-8 in this
@@ -157,6 +184,37 @@ public sealed class PostgresFixture : IAsyncLifetime
         CROSS JOIN entities AS e
         WHERE p.prompt_text = 'Name either Müller'
           AND e.canonical_name = 'Harry Kane';
+        """;
+
+    private const string RestoreAnswerMetaSql = """
+        UPDATE prompt_answers AS pa
+        SET observed_count = 0,
+            blended_rarity = NULL,
+            prior_rarity = v.prior_rarity,
+            tier_number = v.tier_number
+        FROM prompts AS p
+        JOIN entities AS e ON true
+        JOIN (
+          VALUES
+            ('Name a forward from the sample', 'Secret Striker', NULL::text, 0::numeric, 1::smallint),
+            ('Name a Ronaldo', 'Cristiano Ronaldo', 'Portugal', 0, 1),
+            ('Name a Ronaldo', 'Ronaldo', 'Brazil, born 1976', 75, 4),
+            ('Name a squad player', 'N''Golo Kanté', NULL, 25, 2),
+            ('Name a squad player', 'Martin Ødegaard', NULL, 25, 2),
+            ('Name a squad player', 'Jean-Pierre Papin', NULL, 50, NULL),
+            ('Name a squad player', 'Cristiano Ronaldo', 'Portugal', 0, 5),
+            ('Name a squad player', 'Ronaldo', 'Brazil, born 1976', 0, 5),
+            ('Name a squad player', 'J. J. Okocha', 'Nigeria', 50, 3),
+            ('Name a squad player', 'Harry Kane', NULL, 25, 2),
+            ('Name either Müller', 'Thomas Müller', 'Germany, born 1989', 50, 1),
+            ('Name either Müller', 'Thomas Muller', 'a different Muller', 50, 1),
+            ('Name either Müller', 'Harry Kane', NULL, 25, 2)
+        ) AS v(prompt_text, canonical_name, disambiguation, prior_rarity, tier_number)
+          ON p.prompt_text = v.prompt_text
+         AND e.canonical_name = v.canonical_name
+         AND e.disambiguation IS NOT DISTINCT FROM v.disambiguation
+        WHERE pa.prompt_id = p.id
+          AND pa.entity_id = e.id;
         """;
 }
 
