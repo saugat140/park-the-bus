@@ -2,3 +2,9 @@ drafts/
 bin/
 obj/
 TestResults/
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+

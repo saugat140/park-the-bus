@@ -23,7 +23,9 @@ The first schema is [`db/001_schema.sql`](db/001_schema.sql). The diagram is [`d
 
 `GET /puzzles/today` returns the prompts scheduled for the current UTC date. The body is the prompt text, its id, and its position. Answers, aliases, fame ratings, and tiers stay in the database. A date with nothing playable is not cached. A playable puzzle is cached until the next 00:00 UTC. The schedule length is whatever that date has. The product starting point is **6 prompts a day** (180 over 30 days).
 
-`POST /puzzles/today/prompts/{promptId}/start` records the server timer for a session. `POST /puzzles/today/prompts/{promptId}/answer` judges free text through SQL. One confident match is scored. Several matches return name and disambiguation only. After the prompt is finished for that session, the curated answer list (names, disambiguation, points) is returned. `POST /puzzles/today/prompts/{promptId}/report` stores a wrong or missing report (`answer_reports`). Open reports are listed with [`tools/review/list-open-answer-reports.sql`](tools/review/list-open-answer-reports.sql). Start, answer, and report are rate-limited. `web/` and CI arrive with the first code that needs them.
+`POST /puzzles/today/prompts/{promptId}/start` records the server timer for a session. `POST /puzzles/today/prompts/{promptId}/answer` judges free text through SQL. One confident match is scored. Several matches return name and disambiguation only. After the prompt is finished for that session, the curated answer list (names, disambiguation, points) is returned. `POST /puzzles/today/prompts/{promptId}/report` stores a wrong or missing report (`answer_reports`). Open reports are listed with [`tools/review/list-open-answer-reports.sql`](tools/review/list-open-answer-reports.sql). Start, answer, and report are rate-limited.
+
+The web app is [`web/`](web/): Next.js App Router, Tailwind, bus-route theme, mobile-first shell. Game play UI is a later issue.
 
 The API reads `ConnectionStrings__ParkTheBus`. Publish port 5432 on the local database, apply the schema, then:
 
@@ -35,3 +37,9 @@ dotnet run --project api/ParkTheBus.Api
 That password is only the local database. `dotnet test api/ParkTheBus.slnx` starts its own PostgreSQL 16 container and runs the matching, scoring, play, report, and rarity-recompute tests. The SQL smoke file `db/001_schema_test.sql` remains a separate psql check.
 
 Apply `db/004_tier_assignment.sql` then `db/005_rarity_recompute.sql` after the schema. The API hosts a UTC nightly recompute (default 03:00, `Game:RarityRecomputeHourUtc`). A host cron can instead run `SELECT recompute_prompt_answer_rarity();`. The puzzle does not wait on that job.
+
+```powershell
+cd web
+npm install
+npm run dev
+```

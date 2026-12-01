@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+:root {
+  --asphalt: #12161c;
+  --lane: #1a222d;
+  --curb: #2a3544;
+  --fog: #9aa7b8;
+  --ticket: #dce6f2;
+  --route: #ff6b2c;
+  --signal: #f2c14e;
+  --ink: #f4f7fb;
+  --background: var(--asphalt);
+  --foreground: var(--ink);
+}
+
+@theme inline {
+  --color-asphalt: var(--asphalt);
+  --color-lane: var(--lane);
+  --color-curb: var(--curb);
+  --color-fog: var(--fog);
+  --color-ticket: var(--ticket);
+  --color-route: var(--route);
+  --color-signal: var(--signal);
+  --color-ink: var(--ink);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+body {
+  background-color: var(--asphalt);
+  background-image:
+    linear-gradient(160deg, rgba(255, 107, 44, 0.12), transparent 42%),
+    linear-gradient(rgba(42, 53, 68, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(42, 53, 68, 0.35) 1px, transparent 1px);
+  background-size: auto, 48px 48px, 48px 48px;
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+@keyframes draw-route {
+  from {
+    stroke-dashoffset: 420;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stop-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(242, 193, 78, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 0.55rem rgba(242, 193, 78, 0);
+  }
+}
+
+.route-line {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: draw-route 1.6s ease-out forwards;
+}
+
+.rise-in {
+  animation: rise-in 0.7s ease-out both;
+}
+
+.rise-in-delay {
+  animation: rise-in 0.7s ease-out 0.15s both;
+}
+
+.rise-in-later {
+  animation: rise-in 0.7s ease-out 0.3s both;
+}
+
+.stop-pulse {
+  animation: stop-pulse 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-line,
+  .rise-in,
+  .rise-in-delay,
+  .rise-in-later,
+  .stop-pulse {
+    animation: none;
+  }
+
+  .route-line {
+    stroke-dashoffset: 0;
+  }
+}
