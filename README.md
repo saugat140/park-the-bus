@@ -25,7 +25,7 @@ The first schema is [`db/001_schema.sql`](db/001_schema.sql). The diagram is [`d
 
 `POST /puzzles/today/prompts/{promptId}/start` records the server timer for a session. `POST /puzzles/today/prompts/{promptId}/answer` judges free text through SQL. One confident match is scored. Several matches return name and disambiguation only. After the prompt is finished for that session, the curated answer list (names, disambiguation, points) is returned. `POST /puzzles/today/prompts/{promptId}/report` stores a wrong or missing report (`answer_reports`). Open reports are listed with [`tools/review/list-open-answer-reports.sql`](tools/review/list-open-answer-reports.sql). Start, answer, and report are rate-limited.
 
-The web app is [`web/`](web/): Next.js App Router, Tailwind, bus-route theme, mobile-first shell. Game play UI is a later issue.
+The web app is [`web/`](web/): Next.js App Router, Tailwind, bus-route theme, and `/play` (free-text answers, countdown from the server timer, Did you mean). Browser calls use `/backend/...` → `PARK_THE_BUS_API_URL` (default `http://localhost:5114`).
 
 The API reads `ConnectionStrings__ParkTheBus`. Publish port 5432 on the local database, apply the schema, then:
 
