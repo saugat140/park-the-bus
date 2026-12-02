@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { RouteMap } from "@/components/RouteMap";
 
 export default function Home() {
@@ -15,11 +16,13 @@ export default function Home() {
           Daily soccer trivia. Same prompts for everyone. A rarer correct answer
           scores more.
         </p>
-        <div className="rise-in-later mt-10 flex flex-wrap items-center gap-4">
-          <span className="stop-pulse inline-flex h-3 w-3 rounded-full bg-signal" />
-          <p className="font-mono text-sm uppercase tracking-[0.18em] text-ticket">
-            Today&apos;s route opens with the game screen
-          </p>
+        <div className="rise-in-later mt-10">
+          <Link
+            href="/play"
+            className="inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
+          >
+            Today&apos;s route
+          </Link>
         </div>
       </section>
     </main>

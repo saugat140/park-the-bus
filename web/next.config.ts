@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
+const apiOrigin = process.env.PARK_THE_BUS_API_URL ?? "http://localhost:5114";
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -11,6 +12,14 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/backend/:path*",
+        destination: `${apiOrigin}/:path*`,
+      },
+    ];
   },
 };
 

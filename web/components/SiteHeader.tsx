@@ -10,11 +10,14 @@ export function SiteHeader() {
         >
           Park the Bus
         </Link>
-        <p className="font-mono text-[0.7rem] uppercase tracking-[0.22em] text-fog">
+        <Link
+          href="/play"
+          className="font-mono text-[0.7rem] uppercase tracking-[0.22em] text-fog transition hover:text-signal"
+        >
           Route PTB
           <span className="mx-2 text-route">/</span>
-          Daily
-        </p>
+          Play
+        </Link>
       </div>
     </header>
   );

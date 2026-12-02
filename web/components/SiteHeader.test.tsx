@@ -8,6 +8,9 @@ describe("SiteHeader", () => {
     expect(
       screen.getByRole("link", { name: "Park the Bus" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Route PTB/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Route PTB/i })).toHaveAttribute(
+      "href",
+      "/play",
+    );
   });
 });
