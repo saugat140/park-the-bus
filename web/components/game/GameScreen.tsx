@@ -11,9 +11,11 @@ import {
   type TodayPuzzle,
 } from "@/lib/api";
 import { getOrCreateSessionId } from "@/lib/session";
+import type { StopOutcome, StopResult } from "@/lib/share";
 import { DidYouMean } from "./DidYouMean";
 import { PromptReveal } from "./PromptReveal";
 import { PromptTimer } from "./PromptTimer";
+import { ResultsScreen } from "./ResultsScreen";
 
 type Phase =
   | { kind: "loading" }
@@ -35,7 +37,25 @@ type Phase =
       index: number;
       result: AnswerPromptResponse;
     }
-  | { kind: "done"; puzzle: TodayPuzzle };
+  | { kind: "done"; puzzle: TodayPuzzle; stops: StopResult[] };
+
+function toStopResult(
+  prompt: TodayPrompt,
+  result: AnswerPromptResponse,
+): StopResult {
+  const outcome: StopOutcome =
+    result.outcome === "timedOut"
+      ? "timedOut"
+      : result.outcome === "correct"
+        ? "correct"
+        : "incorrect";
+  return {
+    position: prompt.position,
+    outcome,
+    points: result.points,
+    tier: result.matchedTier,
+  };
+}
 
 function promptLabel(prompt: TodayPrompt, total: number): string {
   return `Stop ${String(prompt.position).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
@@ -45,6 +65,7 @@ export function GameScreen() {
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const sessionId = useRef<string | null>(null);
   const expireLock = useRef(false);
+  const routeStops = useRef<StopResult[]>([]);
   const playingRef = useRef<Extract<Phase, { kind: "playing" }> | null>(null);
 
   useEffect(() => {
@@ -85,6 +106,7 @@ export function GameScreen() {
     const session = sessionId.current ?? getOrCreateSessionId();
     sessionId.current = session;
     expireLock.current = false;
+    if (index === 0) routeStops.current = [];
     setPhase({
       kind: "playing",
       puzzle,
@@ -152,6 +174,11 @@ export function GameScreen() {
           });
           return;
         }
+        const promptMeta = puzzle.prompts[index];
+        routeStops.current = [
+          ...routeStops.current,
+          toStopResult(promptMeta, result),
+        ];
         setPhase({ kind: "settled", puzzle, index, result });
       } catch (error) {
         setPhase({
@@ -181,10 +208,7 @@ export function GameScreen() {
 
   if (phase.kind === "done") {
     return (
-      <StatusPanel
-        title="Route complete"
-        body={`${phase.puzzle.prompts.length} stops played for ${phase.puzzle.puzzleDate}.`}
-      />
+      <ResultsScreen puzzleDate={phase.puzzle.puzzleDate} stops={phase.stops} />
     );
   }
 
@@ -234,7 +258,11 @@ export function GameScreen() {
           className="mt-8 inline-flex w-fit items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
           onClick={() => {
             if (!hasNext) {
-              setPhase({ kind: "done", puzzle: phase.puzzle });
+              setPhase({
+                kind: "done",
+                puzzle: phase.puzzle,
+                stops: routeStops.current,
+              });
               return;
             }
             setPhase({
