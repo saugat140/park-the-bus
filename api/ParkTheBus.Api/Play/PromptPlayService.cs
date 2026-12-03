@@ -4,7 +4,7 @@ using NpgsqlTypes;
 
 namespace ParkTheBus.Api.Play;
 
-// Issue #24. Start records the server timer. Answer judges through SQL only.
+// Issues #24 and #30. Start/answer judging; reveal includes tier and share.
 public sealed class PromptPlayService(
     NpgsqlDataSource dataSource,
     TimeProvider clock,
@@ -107,6 +107,8 @@ public sealed class PromptPlayService(
                     AnswerOutcomes.Ambiguous,
                     0,
                     null,
+                    null,
+                    null,
                     matches.Select(m => new AnswerChoice(m.Name, m.Disambiguation)).ToArray(),
                     null));
             }
@@ -194,7 +196,7 @@ public sealed class PromptPlayService(
     {
         await using var command = dataSource.CreateCommand(
             """
-            SELECT s.correct, s.points, e.canonical_name, e.disambiguation
+            SELECT s.correct, s.points, e.canonical_name, e.disambiguation, s.matched_entity_id
             FROM submissions AS s
             LEFT JOIN entities AS e ON e.id = s.matched_entity_id
             WHERE s.puzzle_date = @puzzle_date
@@ -214,12 +216,19 @@ public sealed class PromptPlayService(
         AnswerChoice? matched = reader.IsDBNull(2)
             ? null
             : new AnswerChoice(reader.GetString(2), reader.IsDBNull(3) ? null : reader.GetString(3));
+        long? matchedEntityId = reader.IsDBNull(4) ? null : reader.GetInt64(4);
         var outcome = correct ? AnswerOutcomes.Correct
             : points == 0 && matched is null ? AnswerOutcomes.Incorrect
             : AnswerOutcomes.Incorrect;
         // Timed-out rows are also incorrect with zero points. Replay as incorrect.
-        var answers = await RevealAnswersAsync(promptId, cancellationToken);
-        return new AnswerPromptResponse(outcome, points, matched, null, answers);
+        return await BuildFinishedResponseAsync(
+            puzzleDate,
+            promptId,
+            outcome,
+            points,
+            matched,
+            matchedEntityId,
+            cancellationToken);
     }
 
     private async Task<IReadOnlyList<MatchRow>> MatchAsync(
@@ -305,24 +314,107 @@ public sealed class PromptPlayService(
         command.Parameters.AddWithValue("points", points);
         await command.ExecuteNonQueryAsync(cancellationToken);
 
-        var answers = await RevealAnswersAsync(promptId, cancellationToken);
-        return new AnswerPromptResponse(outcome, points, matched, null, answers);
+        return await BuildFinishedResponseAsync(
+            puzzleDate,
+            promptId,
+            outcome,
+            points,
+            matched,
+            matchedEntityId,
+            cancellationToken);
+    }
+
+    private async Task<AnswerPromptResponse> BuildFinishedResponseAsync(
+        DateOnly puzzleDate,
+        long promptId,
+        string outcome,
+        int points,
+        AnswerChoice? matched,
+        long? matchedEntityId,
+        CancellationToken cancellationToken)
+    {
+        var answers = await RevealAnswersAsync(puzzleDate, promptId, cancellationToken);
+        string? matchedTier = null;
+        double? matchedShare = null;
+        if (matchedEntityId is not null)
+        {
+            var hit = answers.FirstOrDefault(a =>
+                string.Equals(a.Name, matched?.Name, StringComparison.Ordinal)
+                && string.Equals(a.Disambiguation, matched?.Disambiguation, StringComparison.Ordinal));
+            matchedTier = hit?.Tier;
+            matchedShare = hit?.SharePercent;
+            if (matchedTier is null)
+                matchedTier = await ReadTierNameAsync(promptId, matchedEntityId.Value, cancellationToken);
+        }
+
+        return new AnswerPromptResponse(
+            outcome,
+            points,
+            matched,
+            matchedTier,
+            matchedShare,
+            null,
+            answers);
+    }
+
+    private async Task<string?> ReadTierNameAsync(
+        long promptId,
+        long entityId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand(
+            """
+            SELECT rt.display_name
+            FROM prompt_answers AS pa
+            JOIN rarity_tiers AS rt ON rt.tier_number = pa.tier_number
+            WHERE pa.prompt_id = @prompt_id
+              AND pa.entity_id = @entity_id
+            """);
+        command.Parameters.AddWithValue("prompt_id", promptId);
+        command.Parameters.AddWithValue("entity_id", entityId);
+        var value = await command.ExecuteScalarAsync(cancellationToken);
+        return value as string;
     }
 
     private async Task<IReadOnlyList<RevealedAnswer>> RevealAnswersAsync(
+        DateOnly puzzleDate,
         long promptId,
         CancellationToken cancellationToken)
     {
         // Reveal after the prompt is finished for this session. No aliases, no fame.
+        // SharePercent is among correct submissions for this UTC puzzle date.
         await using var command = dataSource.CreateCommand(
             """
-            SELECT e.canonical_name, e.disambiguation, COALESCE(rt.points, 0)
+            WITH correct AS (
+              SELECT matched_entity_id AS entity_id, count(*)::numeric AS n
+              FROM submissions
+              WHERE puzzle_date = @puzzle_date
+                AND prompt_id = @prompt_id
+                AND correct
+                AND matched_entity_id IS NOT NULL
+              GROUP BY matched_entity_id
+            ),
+            total AS (
+              SELECT coalesce(sum(n), 0) AS n FROM correct
+            )
+            SELECT
+              e.canonical_name,
+              e.disambiguation,
+              COALESCE(rt.points, 0),
+              rt.display_name,
+              CASE
+                WHEN total.n = 0 THEN NULL
+                ELSE round(100.0 * coalesce(c.n, 0) / total.n, 1)
+              END
             FROM prompt_answers AS pa
             JOIN entities AS e ON e.id = pa.entity_id
             LEFT JOIN rarity_tiers AS rt ON rt.tier_number = pa.tier_number
+            LEFT JOIN correct AS c ON c.entity_id = e.id
+            CROSS JOIN total
             WHERE pa.prompt_id = @prompt_id
             ORDER BY COALESCE(rt.points, 0) DESC, e.canonical_name, e.disambiguation NULLS FIRST
             """);
+        command.Parameters.Add(new NpgsqlParameter("puzzle_date", NpgsqlDbType.Date) { Value = puzzleDate });
         command.Parameters.AddWithValue("prompt_id", promptId);
 
         var answers = new List<RevealedAnswer>();
@@ -332,7 +424,9 @@ public sealed class PromptPlayService(
             answers.Add(new RevealedAnswer(
                 reader.GetString(0),
                 reader.IsDBNull(1) ? null : reader.GetString(1),
-                reader.GetInt32(2)));
+                reader.GetInt32(2),
+                reader.IsDBNull(3) ? null : reader.GetString(3),
+                reader.IsDBNull(4) ? null : Convert.ToDouble(reader.GetValue(4))));
         }
 
         return answers;

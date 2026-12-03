@@ -12,6 +12,7 @@ public sealed class PlayTests(PostgresFixture postgres) : IDisposable
     [Fact]
     public async Task Start_is_idempotent_and_answer_scores_one_match()
     {
+        await postgres.ResetDynamicDataAsync();
         var clock = new TestClock(_day);
         using var client = Client(clock);
         var session = Guid.NewGuid();
@@ -33,9 +34,47 @@ public sealed class PlayTests(PostgresFixture postgres) : IDisposable
         Assert.Equal(10, answer.Body.Points);
         Assert.Equal("Secret Striker", answer.Body.Matched!.Name);
         Assert.Contains(answer.Body.Answers!, a => a.Name == "Secret Striker" && a.Points == 10);
+        Assert.Equal("Sunday League", answer.Body.MatchedTier);
+        Assert.Equal(100.0, answer.Body.MatchedSharePercent);
+        var revealed = Assert.Single(answer.Body.Answers!);
+        Assert.Equal("Sunday League", revealed.Tier);
+        Assert.Equal(100.0, revealed.SharePercent);
         Assert.Null(answer.Body.Choices);
         Assert.DoesNotContain("Hidden Alias", answer.Raw);
         Assert.DoesNotContain("hidden research", answer.Raw);
+    }
+
+    [Fact]
+    public async Task Reveal_includes_tier_share_and_rarest_first()
+    {
+        await postgres.ResetDynamicDataAsync();
+        var clock = new TestClock(_day);
+        using var client = Client(clock);
+        var promptId = await PromptId("Name a Ronaldo");
+
+        var firstSession = Guid.NewGuid();
+        Assert.Equal(HttpStatusCode.OK, (await PlayHttp.Start(client, promptId, firstSession)).Status);
+        var first = await PlayHttp.Answer(client, promptId, firstSession, "Ronaldo", "Portugal");
+        Assert.Equal(HttpStatusCode.OK, first.Status);
+        Assert.Equal("Sunday League", first.Body!.MatchedTier);
+        Assert.Equal(100.0, first.Body.MatchedSharePercent);
+
+        var secondSession = Guid.NewGuid();
+        Assert.Equal(HttpStatusCode.OK, (await PlayHttp.Start(client, promptId, secondSession)).Status);
+        var second = await PlayHttp.Answer(client, promptId, secondSession, "Ronaldo", "Brazil, born 1976");
+        Assert.Equal(HttpStatusCode.OK, second.Status);
+        Assert.Equal(AnswerOutcomes.Correct, second.Body!.Outcome);
+        Assert.Equal(60, second.Body.Points);
+        Assert.Equal("Premier League", second.Body.MatchedTier);
+        Assert.Equal(50.0, second.Body.MatchedSharePercent);
+
+        Assert.Equal(2, second.Body.Answers!.Count);
+        Assert.Equal("Ronaldo", second.Body.Answers[0].Name);
+        Assert.Equal("Premier League", second.Body.Answers[0].Tier);
+        Assert.Equal(50.0, second.Body.Answers[0].SharePercent);
+        Assert.Equal("Cristiano Ronaldo", second.Body.Answers[1].Name);
+        Assert.Equal("Sunday League", second.Body.Answers[1].Tier);
+        Assert.Equal(50.0, second.Body.Answers[1].SharePercent);
     }
 
     [Fact]

@@ -14,12 +14,20 @@ public sealed record AnswerPromptRequest(
 
 public sealed record AnswerChoice(string Name, string? Disambiguation);
 
-public sealed record RevealedAnswer(string Name, string? Disambiguation, int Points);
+// Issue #30. SharePercent is among correct submissions for this puzzle date.
+public sealed record RevealedAnswer(
+    string Name,
+    string? Disambiguation,
+    int Points,
+    string? Tier,
+    double? SharePercent);
 
 public sealed record AnswerPromptResponse(
     string Outcome,
     int Points,
     AnswerChoice? Matched,
+    string? MatchedTier,
+    double? MatchedSharePercent,
     IReadOnlyList<AnswerChoice>? Choices,
     IReadOnlyList<RevealedAnswer>? Answers);
 
