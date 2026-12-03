@@ -12,6 +12,7 @@ import {
 } from "@/lib/api";
 import { getOrCreateSessionId } from "@/lib/session";
 import { DidYouMean } from "./DidYouMean";
+import { PromptReveal } from "./PromptReveal";
 import { PromptTimer } from "./PromptTimer";
 
 type Phase =
@@ -227,18 +228,7 @@ export function GameScreen() {
               ? "Timed out"
               : "Incorrect"}
         </h2>
-        <p className="mt-3 text-fog">
-          {phase.result.matched
-            ? `${phase.result.matched.name}${
-                phase.result.matched.disambiguation
-                  ? ` (${phase.result.matched.disambiguation})`
-                  : ""
-              } · ${phase.result.points} pts`
-            : `${phase.result.points} pts`}
-        </p>
-        <p className="mt-2 text-sm text-fog">
-          Full rarity reveal arrives in a later stop.
-        </p>
+        <PromptReveal result={phase.result} />
         <button
           type="button"
           className="mt-8 inline-flex w-fit items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"

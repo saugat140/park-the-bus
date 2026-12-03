@@ -20,12 +20,22 @@ export type AnswerChoice = {
   disambiguation: string | null;
 };
 
+export type RevealedAnswer = {
+  name: string;
+  disambiguation: string | null;
+  points: number;
+  tier: string | null;
+  sharePercent: number | null;
+};
+
 export type AnswerPromptResponse = {
   outcome: "correct" | "incorrect" | "timedOut" | "ambiguous";
   points: number;
   matched: AnswerChoice | null;
+  matchedTier: string | null;
+  matchedSharePercent: number | null;
   choices: AnswerChoice[] | null;
-  answers: { name: string; disambiguation: string | null; points: number }[] | null;
+  answers: RevealedAnswer[] | null;
 };
 
 const jsonHeaders = {
