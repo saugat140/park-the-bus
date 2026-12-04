@@ -1,12 +1,17 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StopResult } from "@/lib/share";
 import { ResultsScreen } from "./ResultsScreen";
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  window.localStorage.clear();
 });
 
 const stops: StopResult[] = [
@@ -15,7 +20,7 @@ const stops: StopResult[] = [
 ];
 
 describe("ResultsScreen", () => {
-  it("shows distance summary and spoiler-free share preview", () => {
+  it("shows distance summary, stats, and spoiler-free share preview", async () => {
     render(<ResultsScreen puzzleDate="2026-12-03" stops={stops} />);
 
     expect(screen.getByText(/Distance 10/)).toBeInTheDocument();
@@ -24,6 +29,12 @@ describe("ResultsScreen", () => {
     expect(screen.getByText(/Park the Bus — 2026-12-03/)).toBeInTheDocument();
     expect(screen.getByText(/Distance: 10 pts/)).toBeInTheDocument();
     expect(screen.queryByText(/Harry|Kane|Ronaldo/i)).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText("Streak").parentElement).toHaveTextContent("1");
+      expect(screen.getByText("Games").parentElement).toHaveTextContent("1");
+      expect(screen.getByText("Avg pts").parentElement).toHaveTextContent("10");
+    });
   });
 
   it("copies the share card to the clipboard", async () => {
