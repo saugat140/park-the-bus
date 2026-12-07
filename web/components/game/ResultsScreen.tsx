@@ -1,12 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   buildShareText,
   correctCount,
   totalPoints,
   type StopResult,
 } from "@/lib/share";
+import {
+  emptyStats,
+  recordCompletedGame,
+  type PlayerStats,
+} from "@/lib/stats";
 
 type ResultsScreenProps = {
   puzzleDate: string;
@@ -45,6 +50,10 @@ async function copyText(text: string): Promise<boolean> {
   return ok;
 }
 
+function formatAverage(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
 export function ResultsScreen({ puzzleDate, stops }: ResultsScreenProps) {
   const distance = totalPoints(stops);
   const hit = correctCount(stops);
@@ -52,6 +61,11 @@ export function ResultsScreen({ puzzleDate, stops }: ResultsScreenProps) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
     "idle",
   );
+  const [stats, setStats] = useState<PlayerStats>(emptyStats);
+
+  useEffect(() => {
+    setStats(recordCompletedGame(puzzleDate, distance));
+  }, [puzzleDate, distance]);
 
   return (
     <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-12 sm:px-8">
@@ -64,6 +78,41 @@ export function ResultsScreen({ puzzleDate, stops }: ResultsScreenProps) {
       <p className="mt-3 text-fog rise-in-delay">
         {hit} of {stops.length} stops scored · {distance} pts total
       </p>
+
+      <dl className="mt-8 grid grid-cols-2 gap-4 rise-in-delay sm:grid-cols-4">
+        <div>
+          <dt className="font-mono text-xs uppercase tracking-[0.18em] text-fog">
+            Streak
+          </dt>
+          <dd className="mt-1 font-display text-2xl uppercase text-ink">
+            {stats.currentStreak}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-mono text-xs uppercase tracking-[0.18em] text-fog">
+            Best
+          </dt>
+          <dd className="mt-1 font-display text-2xl uppercase text-ink">
+            {stats.bestStreak}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-mono text-xs uppercase tracking-[0.18em] text-fog">
+            Games
+          </dt>
+          <dd className="mt-1 font-display text-2xl uppercase text-ink">
+            {stats.gamesPlayed}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-mono text-xs uppercase tracking-[0.18em] text-fog">
+            Avg pts
+          </dt>
+          <dd className="mt-1 font-display text-2xl uppercase text-ink">
+            {formatAverage(stats.averagePoints)}
+          </dd>
+        </div>
+      </dl>
 
       <ol className="mt-8 space-y-3 rise-in-delay">
         {stops.map((stop) => (
