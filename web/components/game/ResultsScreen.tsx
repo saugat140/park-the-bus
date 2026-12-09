@@ -145,7 +145,7 @@ export function ResultsScreen({ puzzleDate, stops }: ResultsScreenProps) {
         </pre>
         <button
           type="button"
-          className="mt-4 inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
+          className="tap-target mt-4 inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
           onClick={() => {
             void (async () => {
               const ok = await copyText(shareText);
@@ -159,6 +159,13 @@ export function ResultsScreen({ puzzleDate, stops }: ResultsScreenProps) {
               ? "Copy failed"
               : "Copy result"}
         </button>
+        <p aria-live="polite" className="mt-2 font-mono text-xs uppercase tracking-[0.18em] text-signal">
+          {copyState === "copied"
+            ? "Copied to clipboard"
+            : copyState === "failed"
+              ? "Copy failed"
+              : ""}
+        </p>
         <p className="mt-3 text-sm text-fog">
           Spoiler-free text for WhatsApp, X, or Reddit. No answer names.
         </p>

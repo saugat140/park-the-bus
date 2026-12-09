@@ -24,8 +24,9 @@ export function DidYouMean({ choices, disabled, onChoose }: DidYouMeanProps) {
               <button
                 type="button"
                 disabled={disabled}
+                aria-label={label}
                 onClick={() => onChoose(choice)}
-                className="w-full border border-curb bg-lane px-4 py-3 text-left text-ink transition hover:border-route focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:opacity-50"
+                className="tap-target w-full border border-curb bg-lane px-4 py-3 text-left text-ink transition hover:border-route focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:opacity-50"
               >
                 <span className="font-medium">{choice.name}</span>
                 {choice.disambiguation ? (
@@ -33,7 +34,6 @@ export function DidYouMean({ choices, disabled, onChoose }: DidYouMeanProps) {
                     {choice.disambiguation}
                   </span>
                 ) : null}
-                <span className="sr-only">{label}</span>
               </button>
             </li>
           );

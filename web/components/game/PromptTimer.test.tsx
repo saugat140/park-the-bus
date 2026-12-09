@@ -17,12 +17,20 @@ describe("PromptTimer", () => {
     render(<PromptTimer endsAt={endsAt} onExpire={onExpire} />);
 
     expect(screen.getByText("3s")).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toHaveAttribute(
+      "aria-label",
+      "Time remaining: 3 seconds",
+    );
 
     act(() => {
       vi.advanceTimersByTime(2_600);
     });
 
     expect(screen.getByText("0s")).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toHaveAttribute(
+      "aria-label",
+      "Time remaining: 0 seconds",
+    );
     expect(onExpire).toHaveBeenCalled();
   });
 });
