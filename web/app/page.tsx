@@ -9,19 +9,25 @@ export default function Home() {
         <p className="rise-in font-mono text-xs uppercase tracking-[0.28em] text-signal">
           Stop 00 · Boarding
         </p>
-        <h1 className="rise-in-delay mt-4 max-w-xl font-display text-6xl uppercase leading-[0.92] tracking-[0.04em] text-ink sm:text-7xl md:text-8xl">
+        <h1 className="rise-in-delay mt-4 max-w-xl font-display text-5xl uppercase leading-[0.92] tracking-[0.04em] text-ink sm:text-7xl md:text-8xl">
           Park the Bus
         </h1>
-        <p className="rise-in-later mt-6 max-w-md text-lg leading-relaxed text-fog sm:text-xl">
+        <p className="rise-in-later mt-6 max-w-md text-lg leading-relaxed text-ticket sm:text-xl">
           Daily soccer trivia. Same prompts for everyone. A rarer correct answer
           scores more.
         </p>
-        <div className="rise-in-later mt-10">
+        <div className="rise-in-later mt-10 flex flex-wrap gap-4">
           <Link
             href="/play"
-            className="inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
+            className="tap-target inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
           >
             Today&apos;s route
+          </Link>
+          <Link
+            href="/how-to-play"
+            className="tap-target inline-flex items-center border border-curb px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-ink transition hover:border-signal"
+          >
+            How to play
           </Link>
         </div>
       </section>

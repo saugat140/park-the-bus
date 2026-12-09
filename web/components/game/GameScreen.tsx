@@ -67,39 +67,40 @@ export function GameScreen() {
   const expireLock = useRef(false);
   const routeStops = useRef<StopResult[]>([]);
   const playingRef = useRef<Extract<Phase, { kind: "playing" }> | null>(null);
+  const loadGeneration = useRef(0);
 
   useEffect(() => {
     playingRef.current = phase.kind === "playing" ? phase : null;
   }, [phase]);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        sessionId.current = getOrCreateSessionId();
-        const puzzle = await fetchTodayPuzzle();
-        if (cancelled) return;
-        if (puzzle.prompts.length === 0) {
-          setPhase({
-            kind: "empty",
-            message: "No reviewed prompts are scheduled for today.",
-          });
-          return;
-        }
-        setPhase({ kind: "ready", puzzle, index: 0 });
-      } catch (error) {
-        if (cancelled) return;
+  const loadPuzzle = useCallback(async () => {
+    const generation = ++loadGeneration.current;
+    setPhase({ kind: "loading" });
+    try {
+      sessionId.current = getOrCreateSessionId();
+      const puzzle = await fetchTodayPuzzle();
+      if (generation !== loadGeneration.current) return;
+      if (puzzle.prompts.length === 0) {
         setPhase({
-          kind: "error",
-          message:
-            error instanceof Error ? error.message : "Could not load today's puzzle.",
+          kind: "empty",
+          message: "No reviewed prompts are scheduled for today.",
         });
+        return;
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
+      setPhase({ kind: "ready", puzzle, index: 0 });
+    } catch (error) {
+      if (generation !== loadGeneration.current) return;
+      setPhase({
+        kind: "error",
+        message:
+          error instanceof Error ? error.message : "Could not load today's puzzle.",
+      });
+    }
   }, []);
+
+  useEffect(() => {
+    void loadPuzzle();
+  }, [loadPuzzle]);
 
   const beginPrompt = useCallback(async (puzzle: TodayPuzzle, index: number) => {
     const prompt = puzzle.prompts[index];
@@ -199,11 +200,30 @@ export function GameScreen() {
   }, [submitAnswer]);
 
   if (phase.kind === "loading") {
-    return <StatusPanel title="Loading route" body="Fetching today's stops…" />;
+    return (
+      <StatusPanel
+        title="Loading route"
+        body="Fetching today's stops…"
+        role="status"
+      />
+    );
   }
 
-  if (phase.kind === "error" || phase.kind === "empty") {
-    return <StatusPanel title="Route closed" body={phase.message} />;
+  if (phase.kind === "error") {
+    return (
+      <StatusPanel
+        title="Route closed"
+        body={phase.message}
+        role="alert"
+        onRetry={() => void loadPuzzle()}
+      />
+    );
+  }
+
+  if (phase.kind === "empty") {
+    return (
+      <StatusPanel title="Route closed" body={phase.message} role="status" />
+    );
   }
 
   if (phase.kind === "done") {
@@ -228,7 +248,7 @@ export function GameScreen() {
         </p>
         <button
           type="button"
-          className="mt-8 inline-flex w-fit items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
+          className="tap-target mt-8 inline-flex w-fit items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
           onClick={() => void beginPrompt(phase.puzzle, phase.index)}
         >
           Start stop
@@ -255,7 +275,7 @@ export function GameScreen() {
         <PromptReveal result={phase.result} />
         <button
           type="button"
-          className="mt-8 inline-flex w-fit items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
+          className="tap-target mt-8 inline-flex w-fit items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
           onClick={() => {
             if (!hasNext) {
               setPhase({
@@ -280,7 +300,10 @@ export function GameScreen() {
 
   const prompt = phase.puzzle.prompts[phase.index];
   return (
-    <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-12 sm:px-8">
+    <section
+      className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-12 sm:px-8"
+      aria-busy={phase.busy}
+    >
       <div className="flex items-center justify-between gap-4">
         <p className="font-mono text-xs uppercase tracking-[0.28em] text-signal">
           {promptLabel(prompt, phase.puzzle.prompts.length)}
@@ -342,7 +365,7 @@ export function GameScreen() {
           <button
             type="submit"
             disabled={phase.busy || !phase.draft.trim()}
-            className="inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal disabled:cursor-not-allowed disabled:opacity-40"
+            className="tap-target inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal disabled:cursor-not-allowed disabled:opacity-40"
           >
             Submit
           </button>
@@ -352,13 +375,35 @@ export function GameScreen() {
   );
 }
 
-function StatusPanel({ title, body }: { title: string; body: string }) {
+function StatusPanel({
+  title,
+  body,
+  role,
+  onRetry,
+}: {
+  title: string;
+  body: string;
+  role: "status" | "alert";
+  onRetry?: () => void;
+}) {
   return (
-    <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-12 sm:px-8">
+    <section
+      role={role}
+      className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-12 sm:px-8"
+    >
       <h1 className="font-display text-4xl uppercase tracking-[0.04em] text-ink">
         {title}
       </h1>
       <p className="mt-4 text-fog">{body}</p>
+      {onRetry ? (
+        <button
+          type="button"
+          className="tap-target mt-8 inline-flex w-fit items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
+          onClick={onRetry}
+        >
+          Retry
+        </button>
+      ) : null}
     </section>
   );
 }
