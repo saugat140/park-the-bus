@@ -38,6 +38,22 @@ That password is only the local database. `dotnet test api/ParkTheBus.slnx` star
 
 Apply `db/004_tier_assignment.sql` then `db/005_rarity_recompute.sql` after the schema. The API hosts a UTC nightly recompute (default 03:00, `Game:RarityRecomputeHourUtc`). A host cron can instead run `SELECT recompute_prompt_answer_rarity();`. The puzzle does not wait on that job.
 
+### API in Docker
+
+Build the image from the repo root:
+
+```powershell
+docker build -t ptb-api ./api
+```
+
+Run it against the local database. Inside the container `localhost` is the container itself, so the host is `host.docker.internal`. The API listens on 8080 in the container; this publishes it on 5114, where the web app expects it.
+
+```powershell
+docker run --rm -p 5114:8080 -e "ConnectionStrings__ParkTheBus=Host=host.docker.internal;Database=park_the_bus;Username=postgres;Password=postgres" ptb-api
+```
+
+`http://localhost:5114/puzzles/today` returns today's prompts, or 404 when nothing is scheduled for the UTC date.
+
 ```powershell
 cd web
 npm install

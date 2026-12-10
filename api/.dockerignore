@@ -1,0 +1,7 @@
+# Local build output: Windows paths in obj/ would break the build in the container.
+**/bin
+**/obj
+**/TestResults
+
+# Not part of the image.
+ParkTheBus.Api.Tests/
