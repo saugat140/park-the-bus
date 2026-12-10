@@ -31,9 +31,11 @@ export function PromptTimer({ endsAt, onExpire }: PromptTimerProps) {
 
   return (
     <p
+      role="timer"
       className={`font-mono text-sm uppercase tracking-[0.22em] ${
-        urgent ? "text-route" : "text-signal"
+        urgent ? "text-ink" : "text-route"
       }`}
+      aria-label={`Time remaining: ${seconds} seconds`}
       aria-live="polite"
     >
       {seconds}s

@@ -44,7 +44,7 @@ export default function HowToPlayPage() {
         prompts for the day, so scores and share cards are comparable.
       </p>
 
-      <ol className="mt for mt-10 space-y-4">
+      <ol className="mt-10 space-y-4">
         {steps.map((step, index) => (
           <li key={step.title} className="border-l-2 border-route pl-4">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-signal">

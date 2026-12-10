@@ -54,5 +54,6 @@ describe("ResultsScreen", () => {
     expect(payload).toContain("🟢 Sunday League");
     expect(payload).toContain("⬛ Missed");
     expect(await screen.findByRole("button", { name: /Copied/i })).toBeInTheDocument();
+    expect(await screen.findByText("Copied to clipboard")).toBeInTheDocument();
   });
 });

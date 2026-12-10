@@ -40,6 +40,45 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
+/* Visible keyboard focus for links and controls (issue #34). */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: 0;
+  z-index: 50;
+  transform: translateY(-120%);
+  background: var(--signal);
+  color: var(--asphalt);
+  padding: 0.65rem 1rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0.75rem);
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  /* Keep primary CTAs easy to tap on narrow screens. */
+  .tap-target {
+    min-height: 2.75rem;
+  }
+}
+
 @keyframes draw-route {
   from {
     stroke-dashoffset: 420;

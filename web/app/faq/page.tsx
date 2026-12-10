@@ -14,7 +14,7 @@ const faqs = [
   },
   {
     q: "When does the daily route reset?",
-    a: "Today's puzzle is the daily_puzzles row for the current UTC date. A new route becomes available after that UTC date change.",
+    a: "Today's puzzle is for the current UTC date. A new route becomes available after that UTC date change.",
   },
   {
     q: "Why is there no autocomplete?",
