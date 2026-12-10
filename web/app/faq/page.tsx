@@ -72,7 +72,7 @@ export default function FaqPage() {
           href="/play"
           className="inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
         >
-          Today's route
+          Today&apos;s route
         </Link>
       </div>
     </main>
