@@ -15,7 +15,6 @@ export function PromptTimer({ endsAt, onExpire }: PromptTimerProps) {
   const [seconds, setSeconds] = useState(() => remainingSeconds(endsAt, Date.now()));
 
   useEffect(() => {
-    setSeconds(remainingSeconds(endsAt, Date.now()));
     const id = window.setInterval(() => {
       const next = remainingSeconds(endsAt, Date.now());
       setSeconds(next);

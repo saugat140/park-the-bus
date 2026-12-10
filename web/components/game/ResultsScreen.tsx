@@ -1,17 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   buildShareText,
   correctCount,
   totalPoints,
   type StopResult,
 } from "@/lib/share";
-import {
-  emptyStats,
-  recordCompletedGame,
-  type PlayerStats,
-} from "@/lib/stats";
+import { recordCompletedGame } from "@/lib/stats";
 
 type ResultsScreenProps = {
   puzzleDate: string;
@@ -61,11 +57,11 @@ export function ResultsScreen({ puzzleDate, stops }: ResultsScreenProps) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
     "idle",
   );
-  const [stats, setStats] = useState<PlayerStats>(emptyStats);
 
-  useEffect(() => {
-    setStats(recordCompletedGame(puzzleDate, distance));
-  }, [puzzleDate, distance]);
+  const stats = useMemo(
+    () => recordCompletedGame(puzzleDate, distance),
+    [puzzleDate, distance],
+  );
 
   return (
     <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-12 sm:px-8">
