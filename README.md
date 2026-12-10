@@ -54,6 +54,19 @@ docker run --rm -p 5114:8080 -e "ConnectionStrings__ParkTheBus=Host=host.docker.
 
 `http://localhost:5114/puzzles/today` returns today's prompts, or 404 when nothing is scheduled for the UTC date.
 
+### Web app in Docker
+
+The `/backend` rewrite is fixed when the app is built, so the API address is a build argument, not a runtime variable. To reach an API published on port 5114 of local machine:
+
+```powershell
+docker build --build-arg PARK_THE_BUS_API_URL=http://host.docker.internal:5114 -t ptb-web ./web
+docker run --rm -p 3000:3000 ptb-web
+```
+
+Open `http://localhost:3000`. Changing the API address means rebuilding the image. The reverse proxy (#92) will remove that need.
+
+### Web app without Docker
+
 ```powershell
 cd web
 npm install

@@ -1,0 +1,7 @@
+# Installed and built inside the image.
+node_modules
+.next
+coverage
+
+# Local environment files never go into the image.
+.env*
