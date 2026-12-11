@@ -1,6 +1,8 @@
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.RateLimiting;
 using Npgsql;
+using ParkTheBus.Api.Health;
 using ParkTheBus.Api.Play;
 using ParkTheBus.Api.Puzzles;
 using ParkTheBus.Api.Rarity;
@@ -25,6 +27,8 @@ builder.Services.AddSingleton<AnswerReportService>();
 builder.Services.AddSingleton<RarityRecomputeService>();
 builder.Services.AddHostedService<RarityRecomputeHostedService>();
 builder.Services.AddControllers();
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -49,6 +53,16 @@ var app = builder.Build();
 
 app.UseHttpsRedirection();
 app.UseRateLimiter();
+
+// Issue #88. Neither endpoint uses a rate-limit policy.
+// Live: the process answers. Ready: PostgreSQL answers. Redis, if added,
+// stays out of ready because the game works without it.
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+});
+
 app.MapControllers();
 app.Run();
 
