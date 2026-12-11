@@ -23,6 +23,8 @@ The first schema is [`db/001_schema.sql`](db/001_schema.sql). The diagram is [`d
 
 `GET /puzzles/today` returns the prompts scheduled for the current UTC date. The body is the prompt text, its id, and its position. Answers, aliases, fame ratings, and tiers stay in the database. A date with nothing playable is not cached. A playable puzzle is cached until the next 00:00 UTC. The schedule length is whatever that date has. The product starting point is **6 prompts a day** (180 over 30 days).
 
+`GET /health/live` returns 200 while the API process is up. `GET /health/ready` returns 200 when PostgreSQL answers and 503 when it does not. Both return plain text with no details and are not rate-limited.
+
 `POST /puzzles/today/prompts/{promptId}/start` records the server timer for a session. `POST /puzzles/today/prompts/{promptId}/answer` judges free text through SQL. One confident match is scored. Several matches return name and disambiguation only. After the prompt is finished for that session, the curated answer list (names, disambiguation, points) is returned. `POST /puzzles/today/prompts/{promptId}/report` stores a wrong or missing report (`answer_reports`). Open reports are listed with [`tools/review/list-open-answer-reports.sql`](tools/review/list-open-answer-reports.sql). Start, answer, and report are rate-limited.
 
 The web app is [`web/`](web/): Next.js App Router, Tailwind, bus-route theme, and `/play` (free-text answers, countdown from the server timer, Did you mean). Browser calls use `/backend/...` → `PARK_THE_BUS_API_URL` (default `http://localhost:5114`).
