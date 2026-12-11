@@ -27,6 +27,27 @@ The first schema is [`db/001_schema.sql`](db/001_schema.sql). The diagram is [`d
 
 The web app is [`web/`](web/): Next.js App Router, Tailwind, bus-route theme, and `/play` (free-text answers, countdown from the server timer, Did you mean). Browser calls use `/backend/...` → `PARK_THE_BUS_API_URL` (default `http://localhost:5114`).
 
+## Run locally with Docker
+
+With Docker Desktop running, from the repo root:
+
+```powershell
+docker compose up --build
+```
+
+This starts PostgreSQL, the API, and the web app. Play at `http://localhost:3000`; the API is also on `http://localhost:5114`. A new database gets the schema and a sample seed ([`db/seed/local_seed.sql`](db/seed/local_seed.sql)): six fake prompts, answered by `Alex Common` or `Robin Rare`.
+
+| Command | What it does |
+|---|---|
+| `docker compose ps` | Show what is running |
+| `docker compose logs -f api` | Follow the API logs |
+| `docker compose down` | Stop, keeping the database |
+| `docker compose down -v` | Stop and delete the database; the next `up` recreates the seed |
+
+The schema and seed files only run on an empty database, so use `down -v` after changing them.
+
+## Run the pieces by hand
+
 The API reads `ConnectionStrings__ParkTheBus`. Publish port 5432 on the local database, apply the schema, then:
 
 ```powershell
