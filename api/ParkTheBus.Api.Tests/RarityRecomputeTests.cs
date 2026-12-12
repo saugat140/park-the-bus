@@ -88,6 +88,47 @@ public sealed class RarityRecomputeTests(PostgresFixture postgres)
         }
     }
 
+    [Fact]
+    public async Task Recompute_skips_while_another_instance_holds_the_lock_and_runs_after_release()
+    {
+        await using var dataSource = NpgsqlDataSource.Create(postgres.ConnectionString);
+        var service = new RarityRecomputeService(
+            dataSource,
+            Options.Create(new GameOptions { RarityPriorStrength = 20 }),
+            NullLogger<RarityRecomputeService>.Instance);
+
+        // Stands in for the other API copy: same key, separate connection.
+        await using var other = await dataSource.OpenConnectionAsync();
+        await using (var hold = new NpgsqlCommand("SELECT pg_try_advisory_lock(@key)", other))
+        {
+            hold.Parameters.AddWithValue("key", RarityRecomputeService.AdvisoryLockKey);
+            Assert.True((bool)(await hold.ExecuteScalarAsync())!);
+        }
+
+        Assert.Null(await service.RecomputeAsync(CancellationToken.None));
+
+        await using (var release = new NpgsqlCommand("SELECT pg_advisory_unlock(@key)", other))
+        {
+            release.Parameters.AddWithValue("key", RarityRecomputeService.AdvisoryLockKey);
+            await release.ExecuteScalarAsync();
+        }
+
+        Assert.NotNull(await service.RecomputeAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Recompute_releases_the_lock_when_it_finishes()
+    {
+        await using var dataSource = NpgsqlDataSource.Create(postgres.ConnectionString);
+        var service = new RarityRecomputeService(
+            dataSource,
+            Options.Create(new GameOptions { RarityPriorStrength = 20 }),
+            NullLogger<RarityRecomputeService>.Instance);
+
+        Assert.NotNull(await service.RecomputeAsync(CancellationToken.None));
+        Assert.NotNull(await service.RecomputeAsync(CancellationToken.None));
+    }
+
     private static void AssertRounded(decimal expected, decimal? actual)
     {
         Assert.NotNull(actual);
