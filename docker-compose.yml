@@ -28,22 +28,29 @@ services:
     build: ./api
     environment:
       ConnectionStrings__ParkTheBus: Host=db;Database=park_the_bus;Username=postgres;Password=postgres
-    ports:
-      - "127.0.0.1:5114:8080"
+    # Two copies behind the proxy, like a deployed load balancer. No host port:
+    # only the proxy is reachable from outside.
+    deploy:
+      replicas: 2
     depends_on:
       db:
         condition: service_healthy
 
   web:
-    build:
-      context: ./web
-      args:
-        # Containers reach each other by service name.
-        PARK_THE_BUS_API_URL: http://api:8080
-    ports:
-      - "127.0.0.1:3000:3000"
+    # The proxy sends /backend/ to the API itself, so the web image needs no API address.
+    build: ./web
     depends_on:
       - api
+
+  proxy:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - api
+      - web
 
 volumes:
   db-data:
