@@ -88,6 +88,17 @@ docker run --rm -p 3000:3000 ptb-web
 
 Open `http://localhost:3000`. Changing the API address means rebuilding the image. The reverse proxy (#92) will remove that need.
 
+### Published images
+
+After tests pass on `main`, the `publish-images` job in [`ci.yml`](.github/workflows/ci.yml) pushes both images to GitHub Container Registry:
+
+- `ghcr.io/saugat140/park-the-bus-api`
+- `ghcr.io/saugat140/park-the-bus-web`
+
+Each image is tagged with the full commit SHA, which is what staging and production deploy, and with a moving `main` tag for the latest build. Pull one with `docker pull ghcr.io/saugat140/park-the-bus-api:<sha>`. New GHCR packages are private; change visibility or repository access under the package's settings.
+
+The published web image is built with the default `PARK_THE_BUS_API_URL` (`http://localhost:5114`) until the reverse proxy (#92) removes the build-time API address.
+
 ### Web app without Docker
 
 ```powershell
