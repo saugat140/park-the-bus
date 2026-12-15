@@ -1,8 +1,8 @@
 # ADR 0003: Hosting requirements
 
-Status: proposed, 2026-11-16. Issue #8.
+Status: superseded by [ADR 0005](0005-hosting-choice.md), 2026-12-14. Issue #8.
 
-No provider is chosen. A later ADR supersedes this one with that choice. This note is the list that choice has to satisfy.
+No provider is chosen here. ADR 0005 makes that choice. This note is the list that choice has to satisfy.
 
 ## Decision
 
