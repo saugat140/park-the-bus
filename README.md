@@ -27,7 +27,7 @@ The first schema is [`db/001_schema.sql`](db/001_schema.sql). The diagram is [`d
 
 `POST /puzzles/today/prompts/{promptId}/start` records the server timer for a session. `POST /puzzles/today/prompts/{promptId}/answer` judges free text through SQL. One confident match is scored. Several matches return name and disambiguation only. After the prompt is finished for that session, the curated answer list (names, disambiguation, points) is returned. `POST /puzzles/today/prompts/{promptId}/report` stores a wrong or missing report (`answer_reports`). Open reports are listed with [`tools/review/list-open-answer-reports.sql`](tools/review/list-open-answer-reports.sql). Start, answer, and report are rate-limited.
 
-The web app is [`web/`](web/): Next.js App Router, Tailwind, bus-route theme, and `/play` (free-text answers, countdown from the server timer, Did you mean). Browser calls use `/backend/...` → `PARK_THE_BUS_API_URL` (default `http://localhost:5114`).
+The web app is [`web/`](web/): Next.js App Router, Tailwind, bus-route theme, and `/play` (free-text answers, countdown from the server timer, Did you mean). Browser calls use `/backend/...`. Under Docker Compose the nginx proxy forwards them to the API. Without it (`npm run dev`), Next.js rewrites them to `PARK_THE_BUS_API_URL` (default `http://localhost:5114`).
 
 ## Run locally with Docker
 
@@ -37,16 +37,24 @@ With Docker Desktop running, from the repo root:
 docker compose up --build
 ```
 
-This starts PostgreSQL, the API, and the web app. Play at `http://localhost:3000`; the API is also on `http://localhost:5114`. A new database gets the schema and a sample seed ([`db/seed/local_seed.sql`](db/seed/local_seed.sql)): six fake prompts, answered by `Alex Common` or `Robin Rare`.
+This starts PostgreSQL, two copies of the API, the web app, and an nginx proxy. Play at `http://localhost:8080`: the proxy serves the pages and sends `/backend/...` to the API, so only that one port is published. A new database gets the schema and a sample seed ([`db/seed/local_seed.sql`](db/seed/local_seed.sql)): six fake prompts, answered by `Alex Common` or `Robin Rare`.
 
 | Command | What it does |
 |---|---|
 | `docker compose ps` | Show what is running |
-| `docker compose logs -f api` | Follow the API logs |
+| `docker compose logs -f api` | Follow the logs of both API copies |
 | `docker compose down` | Stop, keeping the database |
 | `docker compose down -v` | Stop and delete the database; the next `up` recreates the seed |
 
 The schema and seed files only run on an empty database, so use `down -v` after changing them.
+
+To see the load balancing, call the API through the proxy a few times. The `X-Upstream` response header is the address of the API copy that answered, and it alternates:
+
+```powershell
+1..6 | ForEach-Object { curl.exe -s -i http://localhost:8080/backend/puzzles/today | Select-String "X-Upstream" }
+```
+
+To check failover, stop one copy with `docker stop park-the-bus-api-1` (names are in `docker compose ps`). The game keeps working on the other copy; `docker start park-the-bus-api-1` brings it back. The API is no longer published on port 5114; to call it directly, run it by hand as described below.
 
 ## Run the pieces by hand
 
@@ -86,7 +94,7 @@ docker build --build-arg PARK_THE_BUS_API_URL=http://host.docker.internal:5114 -
 docker run --rm -p 3000:3000 ptb-web
 ```
 
-Open `http://localhost:3000`. Changing the API address means rebuilding the image. The reverse proxy (#92) will remove that need.
+Open `http://localhost:3000`. Changing the API address means rebuilding the image. The Compose stack does not need this: its proxy sends `/backend/` to the API, so the web image carries no API address there.
 
 ### Published images
 
@@ -97,7 +105,7 @@ After tests pass on `main`, the `publish-images` job in [`ci.yml`](.github/workf
 
 Each image is tagged with the full commit SHA, which is what staging and production deploy, and with a moving `main` tag for the latest build. Pull one with `docker pull ghcr.io/saugat140/park-the-bus-api:<sha>`. New GHCR packages are private; change visibility or repository access under the package's settings.
 
-The published web image is built with the default `PARK_THE_BUS_API_URL` (`http://localhost:5114`) until the reverse proxy (#92) removes the build-time API address.
+The published web image is built with the default `PARK_THE_BUS_API_URL`. That is fine behind a proxy that routes `/backend/` to the API, as the Compose stack does; the Next.js rewrite is not used in that setup.
 
 ### Web app without Docker
 
