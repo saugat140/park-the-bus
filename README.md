@@ -57,6 +57,20 @@ To see the load balancing, call the API through the proxy a few times. The `X-Up
 
 To check failover, stop one copy with `docker stop park-the-bus-api-1` (names are in `docker compose ps`). The game keeps working on the other copy; `docker start park-the-bus-api-1` brings it back. The API is no longer published on port 5114; to call it directly, run it by hand as described below.
 
+### End-to-end test
+
+One Playwright test plays a full daily set in Chromium: it starts every stop, answers it, reaches the results screen, and checks that the share card has no answer names and that **Copy result** copies it. It runs against the Compose stack above, so it covers the proxy, both API copies, and PostgreSQL.
+
+```powershell
+docker compose up --build -d
+cd web
+npm install
+npx playwright install chromium   # once; downloads the browser
+npm run test:e2e
+```
+
+The base URL is `http://localhost:8080`; set `PLAYWRIGHT_BASE_URL` to change it. The test writes real submissions, so only point it at a local or throwaway database, never staging or production. It reads the number of prompts from the page and relies on the local seed answers (`Alex Common`, `Robin Rare`). `npm test` does not run it.
+
 ## Run the pieces by hand
 
 The API reads `ConnectionStrings__ParkTheBus`. Publish port 5432 on the local database, apply the schema, then:
