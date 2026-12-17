@@ -27,7 +27,7 @@ services:
   api:
     build: ./api
     environment:
-      ConnectionStrings__ParkTheBus: Host=db;Database=park_the_bus;Username=postgres;Password=postgres
+      ConnectionStrings__ParkTheBus: Host=db;Database=park_the_bus;Username=postgres;Password=postgres;Maximum Pool Size=40
     # Two copies behind the proxy, like a deployed load balancer. No host port:
     # only the proxy is reachable from outside.
     deploy:
