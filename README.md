@@ -71,6 +71,19 @@ npm run test:e2e
 
 The base URL is `http://localhost:8080`; set `PLAYWRIGHT_BASE_URL` to change it. The test writes real submissions, so only point it at a local or throwaway database, never staging or production. It reads the number of prompts from the page and relies on the local seed answers (`Alex Common`, `Robin Rare`). `npm test` does not run it.
 
+### Load test around the UTC date change
+
+[`tools/loadtest/rollover.js`](tools/loadtest/rollover.js) is a [k6](https://k6.io) scenario. Each virtual player is a fresh session that plays one full daily set (GET today, then start and answer every prompt), and players arrive at a constant rate. k6 runs in Docker, so nothing is installed. The test uses the local seed and writes real submissions, so run it only against the Compose stack, never staging or production.
+
+```powershell
+docker compose up --build -d
+./tools/loadtest/run-rollover.ps1 -Now                           # rehearsal: 200 players over 60 s, starts at once
+./tools/loadtest/run-rollover.ps1 -Players 1500 -WindowSeconds 30  # heavier
+./tools/loadtest/run-rollover.ps1                                # waits, then centres the window on 00:00 UTC
+```
+
+It fails the run if more than 1% of requests fail, the p95 latency is over `-P95Ms` (default 1000), or any request is rate limited. It also counts answers that get a 409 because the date changed after the prompt started, and prints the peak PostgreSQL connections and container CPU. The load generator shares the machine with the stack, so the numbers show how the system behaves, not what a server can carry.
+
 ## Run the pieces by hand
 
 The API reads `ConnectionStrings__ParkTheBus`. Publish port 5432 on the local database, apply the schema, then:
