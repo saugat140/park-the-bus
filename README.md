@@ -57,6 +57,20 @@ To see the load balancing, call the API through the proxy a few times. The `X-Up
 
 To check failover, stop one copy with `docker stop park-the-bus-api-1` (names are in `docker compose ps`). The game keeps working on the other copy; `docker start park-the-bus-api-1` brings it back. The API is no longer published on port 5114; to call it directly, run it by hand as described below.
 
+### Database connection budget
+
+Every API copy keeps its own pool of PostgreSQL connections, and PostgreSQL refuses new ones past `max_connections` (100 by default) with `53300: sorry, too many clients already`. Without a cap, Npgsql allows 100 per copy, so two copies can ask for 200. The 4,000-player load test hit exactly this.
+
+The rule: **API copies x `Maximum Pool Size` + other clients must stay under `max_connections`.** The rarity job and the health check use the same pool, so they are inside the cap. Compose sets `Maximum Pool Size=40` on the connection string:
+
+| | |
+|---|---|
+| `max_connections` | 100 |
+| API copies x pool size | 2 x 40 = 80 |
+| Left for `psql`, backups, and admin | 20 |
+
+The setting lives in `ConnectionStrings__ParkTheBus`, so each environment sets its own number and the image does not change. When you add an API copy, or raise `max_connections`, recompute the table: pool size = (`max_connections` - spare) / copies. With a pool cap, extra requests wait for a free connection instead of failing; if the wait passes Npgsql's 15 s default, the request fails with a timeout.
+
 ### End-to-end test
 
 One Playwright test plays a full daily set in Chromium: it starts every stop, answers it, reaches the results screen, and checks that the share card has no answer names and that **Copy result** copies it. It runs against the Compose stack above, so it covers the proxy, both API copies, and PostgreSQL.
