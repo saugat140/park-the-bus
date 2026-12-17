@@ -10,6 +10,7 @@ A Truepeak Software LLC game. The [purpose note](docs/product-purpose.md) is the
 - [Data source](docs/adr/0002-data-source.md). A reviewed answer list. Wikidata is not the primary source.
 - [Hosting requirements](docs/adr/0003-hosting.md). The list a host has to meet. Superseded by 0005.
 - [Hosting choice](docs/adr/0005-hosting-choice.md). Proposed. One small Hetzner server running the Compose stack for staging and production, with a path to a managed database and more servers.
+- [Redis](docs/adr/0006-redis-decision.md). Proposed. Not now: shared rate limits come from the proxy, the CDN covers today's puzzle, and the load tests show no other need.
 - [Answer judging](docs/adr/0004-answer-judging.md). The server is the only judge. No autocomplete, and no model during play.
 
 ## Research
