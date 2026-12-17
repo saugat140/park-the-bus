@@ -39,7 +39,8 @@ public sealed class PlayController(
             return BadRequest();
 
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-        var result = await play.AnswerAsync(today, promptId, request, cancellationToken);
+        var puzzleDate = await play.ResolvePuzzleDateAsync(today, promptId, request.SessionId, cancellationToken);
+        var result = await play.AnswerAsync(puzzleDate, promptId, request, cancellationToken);
         return result switch
         {
             AnswerResult.NotFoundResult => NotFound(),
@@ -65,7 +66,8 @@ public sealed class PlayController(
         }
 
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-        var created = await reports.CreateAsync(today, promptId, request, cancellationToken);
+        var puzzleDate = await play.ResolvePuzzleDateAsync(today, promptId, request.SessionId, cancellationToken);
+        var created = await reports.CreateAsync(puzzleDate, promptId, request, cancellationToken);
         if (created is null)
             return NotFound();
 
