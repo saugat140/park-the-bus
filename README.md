@@ -97,7 +97,9 @@ docker compose up --build -d
 ./tools/loadtest/run-rollover.ps1                                # waits, then centres the window on 00:00 UTC
 ```
 
-It fails the run if more than 1% of requests fail, the p95 latency is over `-P95Ms` (default 1000), or any request is rate limited. It also counts answers that get a 409 because the date changed after the prompt started, and prints the peak PostgreSQL connections and container CPU. The load generator shares the machine with the stack, so the numbers show how the system behaves, not what a server can carry.
+It fails the run if more than 1% of requests fail, the p95 latency is over `-P95Ms` (default 1000), or any request is rate limited. It also counts answers that get a 409 because the date changed after the prompt started (`answer_conflicts`; it should be 0, see below), and prints the peak PostgreSQL connections and container CPU. The load generator shares the machine with the stack, so the numbers show how the system behaves, not what a server can carry.
+
+A prompt started just before 00:00 UTC can still be answered just after it. The API judges an answer or report against the puzzle date of the session's own start record (today's or yesterday's date, never older), so the answer scores for the day the prompt was served and the usual timer still applies. A new prompt started after midnight belongs to the new day's puzzle, and the rest of the old set is no longer playable.
 
 ## Run the pieces by hand
 

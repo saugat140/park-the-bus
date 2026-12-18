@@ -60,6 +60,38 @@ public sealed class PromptPlayService(
         return new StartPromptResponse(startedAt, startedAt.AddSeconds(duration), duration);
     }
 
+    // Issue #112. A prompt started just before 00:00 UTC is stored under that day's
+    // puzzle date, so the answer must be judged against the date of the session's own
+    // start record, not the date at the moment of the answer. Only today and yesterday
+    // are considered, and today wins, so a player cannot reach back further. With no
+    // start record the date stays today and the caller's normal not-started handling applies.
+    public async Task<DateOnly> ResolvePuzzleDateAsync(
+        DateOnly today,
+        long promptId,
+        Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand(
+            """
+            SELECT puzzle_date
+            FROM prompt_starts
+            WHERE prompt_id = @prompt_id
+              AND session_id = @session_id
+              AND puzzle_date IN (@today, @yesterday)
+            ORDER BY puzzle_date DESC
+            LIMIT 1
+            """);
+        command.Parameters.AddWithValue("prompt_id", promptId);
+        command.Parameters.AddWithValue("session_id", sessionId);
+        command.Parameters.Add(new NpgsqlParameter("today", NpgsqlDbType.Date) { Value = today });
+        command.Parameters.Add(new NpgsqlParameter("yesterday", NpgsqlDbType.Date) { Value = today.AddDays(-1) });
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken)
+            ? await reader.GetFieldValueAsync<DateOnly>(0, cancellationToken)
+            : today;
+    }
+
     public async Task<AnswerResult> AnswerAsync(
         DateOnly puzzleDate,
         long promptId,
