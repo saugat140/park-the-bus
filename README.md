@@ -58,6 +58,19 @@ To see the load balancing, call the API through the proxy a few times. The `X-Up
 
 To check failover, stop one copy with `docker stop park-the-bus-api-1` (names are in `docker compose ps`). The game keeps working on the other copy; `docker start park-the-bus-api-1` brings it back. The API is no longer published on port 5114; to call it directly, run it by hand as described below.
 
+### Client address behind the proxy
+
+The connection the API sees comes from the proxy, so the player's address travels in `X-Forwarded-For`. Anyone can send that header, so the API believes it only when the connection comes from an address or CIDR range listed in `Proxy__TrustedNetworks` (comma separated). The default is empty, which trusts nothing, and a `/0` range is refused at startup. The rate limit is keyed on the resulting address and the session.
+
+| Hop | What it does |
+|---|---|
+| Player to nginx | nginx takes the address from the connection. A header the player sent stays earlier in the list and is ignored. |
+| nginx to API | Appends that address to `X-Forwarded-For` and sets `X-Forwarded-Proto`. The API reads only the last entry. |
+| Compose | The proxy has the fixed address `172.31.250.10`, and only that address is trusted. |
+| Staging and production | Set the variable to the server proxy's address. With Cloudflare in front, the proxy must first restore the player's address from `CF-Connecting-IP`, trusting only Cloudflare's published ranges, or every player appears as a Cloudflare address. |
+
+If `docker compose up` reports that the subnet overlaps another Docker network, change `172.31.250.*` in `docker-compose.yml` in all its places.
+
 ### Database connection budget
 
 Every API copy keeps its own pool of PostgreSQL connections, and PostgreSQL refuses new ones past `max_connections` (100 by default) with `53300: sorry, too many clients already`. Without a cap, Npgsql allows 100 per copy, so two copies can ask for 200. The 4,000-player load test hit exactly this.

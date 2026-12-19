@@ -28,6 +28,8 @@ services:
     build: ./api
     environment:
       ConnectionStrings__ParkTheBus: Host=db;Database=park_the_bus;Username=postgres;Password=postgres;Maximum Pool Size=40
+      # Believe X-Forwarded-For only from the proxy's fixed address (see networks below).
+      Proxy__TrustedNetworks: 172.31.250.10
     # Two copies behind the proxy, like a deployed load balancer. No host port:
     # only the proxy is reachable from outside.
     deploy:
@@ -48,9 +50,21 @@ services:
       - ./proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
       - "127.0.0.1:8080:80"
+    networks:
+      default:
+        ipv4_address: 172.31.250.10
     depends_on:
       - api
       - web
+
+# A fixed subnet, so the proxy can have a fixed address. Other containers get
+# theirs from ip_range, which cannot collide with it.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
+          ip_range: 172.31.250.128/25
 
 volumes:
   db-data:
