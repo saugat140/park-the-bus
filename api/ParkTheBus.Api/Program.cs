@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Npgsql;
 using ParkTheBus.Api.Health;
 using ParkTheBus.Api.Play;
+using ParkTheBus.Api.Proxy;
 using ParkTheBus.Api.Puzzles;
 using ParkTheBus.Api.Rarity;
 
@@ -50,6 +51,10 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+// First, so the redirect and the rate limiter see the player's address and scheme.
+if (TrustedProxy.FromConfiguration(app.Configuration) is { } forwardedHeaders)
+    app.UseForwardedHeaders(forwardedHeaders);
 
 app.UseHttpsRedirection();
 app.UseRateLimiter();
