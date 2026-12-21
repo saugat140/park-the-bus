@@ -29,7 +29,9 @@ public sealed record AnswerPromptResponse(
     string? MatchedTier,
     double? MatchedSharePercent,
     IReadOnlyList<AnswerChoice>? Choices,
-    IReadOnlyList<RevealedAnswer>? Answers);
+    IReadOnlyList<RevealedAnswer>? Answers,
+    // Issue #121. Correct answers for this prompt and date: what every percentage is out of.
+    int SampleSize = 0);
 
 public static class AnswerOutcomes
 {

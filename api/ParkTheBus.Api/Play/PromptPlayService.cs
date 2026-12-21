@@ -365,7 +365,7 @@ public sealed class PromptPlayService(
         long? matchedEntityId,
         CancellationToken cancellationToken)
     {
-        var answers = await RevealAnswersAsync(puzzleDate, promptId, cancellationToken);
+        var (answers, sampleSize) = await RevealAnswersAsync(puzzleDate, promptId, cancellationToken);
         string? matchedTier = null;
         double? matchedShare = null;
         if (matchedEntityId is not null)
@@ -386,7 +386,8 @@ public sealed class PromptPlayService(
             matchedTier,
             matchedShare,
             null,
-            answers);
+            answers,
+            sampleSize);
     }
 
     private async Task<string?> ReadTierNameAsync(
@@ -408,7 +409,7 @@ public sealed class PromptPlayService(
         return value as string;
     }
 
-    private async Task<IReadOnlyList<RevealedAnswer>> RevealAnswersAsync(
+    private async Task<(IReadOnlyList<RevealedAnswer> Answers, int SampleSize)> RevealAnswersAsync(
         DateOnly puzzleDate,
         long promptId,
         CancellationToken cancellationToken)
@@ -437,7 +438,8 @@ public sealed class PromptPlayService(
               CASE
                 WHEN total.n = 0 THEN NULL
                 ELSE round(100.0 * coalesce(c.n, 0) / total.n, 1)
-              END
+              END,
+              total.n
             FROM prompt_answers AS pa
             JOIN entities AS e ON e.id = pa.entity_id
             LEFT JOIN rarity_tiers AS rt ON rt.tier_number = pa.tier_number
@@ -450,9 +452,12 @@ public sealed class PromptPlayService(
         command.Parameters.AddWithValue("prompt_id", promptId);
 
         var answers = new List<RevealedAnswer>();
+        var sampleSize = 0;
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
+            // The same total on every row: the correct answers every percentage is out of.
+            sampleSize = Convert.ToInt32(reader.GetValue(5));
             answers.Add(new RevealedAnswer(
                 reader.GetString(0),
                 reader.IsDBNull(1) ? null : reader.GetString(1),
@@ -461,7 +466,7 @@ public sealed class PromptPlayService(
                 reader.IsDBNull(4) ? null : Convert.ToDouble(reader.GetValue(4))));
         }
 
-        return answers;
+        return (answers, sampleSize);
     }
 
     private static DateTimeOffset AsUtc(DateTime value)
