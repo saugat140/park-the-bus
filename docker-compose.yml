@@ -47,7 +47,12 @@ services:
   proxy:
     image: nginx:1.27-alpine
     volumes:
-      - ./proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./proxy/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+    environment:
+      # Per-IP limit on start, answer, and report, counted once for all API copies.
+      # Raise both for load tests that send every player from one address.
+      EDGE_RATE_PER_MINUTE: ${EDGE_RATE_PER_MINUTE:-300}
+      EDGE_BURST: ${EDGE_BURST:-30}
     ports:
       - "127.0.0.1:8080:80"
     networks:

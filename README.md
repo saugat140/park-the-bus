@@ -71,6 +71,14 @@ The connection the API sees comes from the proxy, so the player's address travel
 
 If `docker compose up` reports that the subnet overlaps another Docker network, change `172.31.250.*` in `docker-compose.yml` in all its places.
 
+### Rate limit at the proxy
+
+The API counts requests per process, so two copies would allow twice the limit. The limit that holds across copies is in nginx ([ADR 0006](docs/adr/0006-redis-decision.md)): each client address may call the play endpoints (`start`, `answer`, `report`) at `EDGE_RATE_PER_MINUTE` requests a minute (default 300), with `EDGE_BURST` extra requests allowed at once (default 30). Over the limit, nginx answers `429` before the request reaches any API copy. Pages and `GET /puzzles/today` are not limited. The API's own limit (60 a minute per address and session, per copy) stays as a second guard.
+
+Set the two variables in your shell or an untracked `.env` for Compose. `tools/loadtest/ratelimit.js` with `EVERY_NEW_SESSION=1` measures the proxy limit: about `burst + rate x seconds` requests are accepted whether one or two API copies run (281 in 50 s with the defaults, for both).
+
+nginx counts the address of the connection it receives. In Compose that is the Docker gateway, so every browser on the host shares one count. Behind Cloudflare it would be Cloudflare's address, so the real-IP module must first restore the player's address from `CF-Connecting-IP`, trusting only Cloudflare's ranges (the same step as in the section above).
+
 ### Database connection budget
 
 Every API copy keeps its own pool of PostgreSQL connections, and PostgreSQL refuses new ones past `max_connections` (100 by default) with `53300: sorry, too many clients already`. Without a cap, Npgsql allows 100 per copy, so two copies can ask for 200. The 4,000-player load test hit exactly this.
@@ -109,6 +117,8 @@ docker compose up --build -d
 ./tools/loadtest/run-rollover.ps1 -Players 1500 -WindowSeconds 30  # heavier
 ./tools/loadtest/run-rollover.ps1                                # waits, then centres the window on 00:00 UTC
 ```
+
+The load generator sends every player from one address, so raise the proxy limit first or nginx will answer `429`: `$env:EDGE_RATE_PER_MINUTE = 100000; $env:EDGE_BURST = 10000; docker compose up -d proxy`. Unset both and run it again afterwards to restore the defaults.
 
 It fails the run if more than 1% of requests fail, the p95 latency is over `-P95Ms` (default 1000), or any request is rate limited. It also counts answers that get a 409 because the date changed after the prompt started (`answer_conflicts`; it should be 0, see below), and prints the peak PostgreSQL connections and container CPU. The load generator shares the machine with the stack, so the numbers show how the system behaves, not what a server can carry.
 

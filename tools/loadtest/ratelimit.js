@@ -10,8 +10,14 @@
 //   docker run --rm -i --network park-the-bus_default -e BASE_URL=http://proxy `
 //     -v "${PWD}/tools/loadtest:/scripts:ro" grafana/k6 run /scripts/ratelimit.js
 //
+// Edge mode (issue #94): EVERY_NEW_SESSION=1 gives each request its own session id, so the
+// API's per-session limit never applies and only the proxy's per-IP limit
+// (EDGE_RATE_PER_MINUTE, EDGE_BURST in docker-compose.yml) is measured. About
+// burst + rate x seconds are accepted, whatever the number of API copies. Use
+// PER_MINUTE above the edge rate, for example 1200.
+//
 // Settings: BASE_URL (default http://localhost:8080), SECONDS (default 50, keep it
-// under the 60 s window), PER_MINUTE (default 300).
+// under the 60 s window), PER_MINUTE (default 300), EVERY_NEW_SESSION (default off).
 // Local seed only. Run it again for a fresh window; the counters live in the API.
 import http from "k6/http";
 import { Counter } from "k6/metrics";
@@ -20,6 +26,7 @@ import { uuidv4 } from "https://jslib.k6.io/k6-utils/1.4.0/index.js";
 const BASE_URL = __ENV.BASE_URL || "http://localhost:8080";
 const SECONDS = Number(__ENV.SECONDS || 50);
 const PER_MINUTE = Number(__ENV.PER_MINUTE || 300);
+const EVERY_NEW_SESSION = __ENV.EVERY_NEW_SESSION === "1";
 
 const accepted = new Counter("accepted");
 const rejected = new Counter("rejected");
@@ -46,10 +53,11 @@ export function setup() {
 }
 
 export default function (data) {
+  const sessionId = EVERY_NEW_SESSION ? uuidv4() : data.sessionId;
   const res = http.post(
     `${BASE_URL}/backend/puzzles/today/prompts/${data.promptId}/start`,
-    JSON.stringify({ sessionId: data.sessionId }),
-    { headers: { "Content-Type": "application/json", "X-Session-Id": data.sessionId } },
+    JSON.stringify({ sessionId }),
+    { headers: { "Content-Type": "application/json", "X-Session-Id": sessionId } },
   );
   if (res.status === 200) accepted.add(1);
   else if (res.status === 429) rejected.add(1);
