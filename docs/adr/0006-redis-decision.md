@@ -50,5 +50,5 @@ If Redis is added later, these rules apply: it never holds timers, submissions, 
 
 ## Open items
 
-- Which edge limit numbers to use per IP, to be tested with shared-address load in #94 and the step-2 issue.
+- Edge limit numbers per IP: set in #94 to 300 requests a minute with a burst of 30 (`EDGE_RATE_PER_MINUTE`, `EDGE_BURST`), measured at 281 accepted in 50 s with one and with two API copies. Revisit with real traffic in the beta, when shared addresses (schools, offices) show up in the logs.
 - Whether Cloudflare's free plan allows the cache rule ADR 0005 expects.
