@@ -36,6 +36,7 @@ public sealed class PlayTests(PostgresFixture postgres) : IDisposable
         Assert.Contains(answer.Body.Answers!, a => a.Name == "Secret Striker" && a.Points == 10);
         Assert.Equal("Sunday League", answer.Body.MatchedTier);
         Assert.Equal(100.0, answer.Body.MatchedSharePercent);
+        Assert.Equal(1, answer.Body.SampleSize);
         var revealed = Assert.Single(answer.Body.Answers!);
         Assert.Equal("Sunday League", revealed.Tier);
         Assert.Equal(100.0, revealed.SharePercent);
@@ -58,6 +59,7 @@ public sealed class PlayTests(PostgresFixture postgres) : IDisposable
         Assert.Equal(HttpStatusCode.OK, first.Status);
         Assert.Equal("Sunday League", first.Body!.MatchedTier);
         Assert.Equal(100.0, first.Body.MatchedSharePercent);
+        Assert.Equal(1, first.Body.SampleSize);
 
         var secondSession = Guid.NewGuid();
         Assert.Equal(HttpStatusCode.OK, (await PlayHttp.Start(client, promptId, secondSession)).Status);
@@ -67,6 +69,7 @@ public sealed class PlayTests(PostgresFixture postgres) : IDisposable
         Assert.Equal(60, second.Body.Points);
         Assert.Equal("Premier League", second.Body.MatchedTier);
         Assert.Equal(50.0, second.Body.MatchedSharePercent);
+        Assert.Equal(2, second.Body.SampleSize);
 
         Assert.Equal(2, second.Body.Answers!.Count);
         Assert.Equal("Ronaldo", second.Body.Answers[0].Name);

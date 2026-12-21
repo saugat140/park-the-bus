@@ -36,6 +36,8 @@ export type AnswerPromptResponse = {
   matchedSharePercent: number | null;
   choices: AnswerChoice[] | null;
   answers: RevealedAnswer[] | null;
+  // Correct answers so far for this prompt today; every percentage is out of this.
+  sampleSize: number;
 };
 
 const jsonHeaders = {
