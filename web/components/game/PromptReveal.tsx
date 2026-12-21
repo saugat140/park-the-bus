@@ -3,6 +3,8 @@
 import type { AnswerPromptResponse, RevealedAnswer } from "@/lib/api";
 
 const RAREST_COUNT = 3;
+// Below this many correct answers a percentage says nothing (one player is "100%").
+export const MIN_SAMPLE_FOR_SHARE = 30;
 
 type PromptRevealProps = {
   result: AnswerPromptResponse;
@@ -23,6 +25,7 @@ function formatShare(sharePercent: number | null | undefined): string | null {
 
 export function PromptReveal({ result }: PromptRevealProps) {
   const rarest = (result.answers ?? []).slice(0, RAREST_COUNT);
+  const showShare = result.sampleSize >= MIN_SAMPLE_FOR_SHARE;
 
   return (
     <div className="mt-6 space-y-6 rise-in">
@@ -39,10 +42,13 @@ export function PromptReveal({ result }: PromptRevealProps) {
         ) : (
           <p className="text-lg text-fog">{result.points} pts</p>
         )}
-        {result.matched && formatShare(result.matchedSharePercent) ? (
+        {result.matched && showShare && formatShare(result.matchedSharePercent) ? (
           <p className="mt-2 font-mono text-xs uppercase tracking-[0.18em] text-signal">
             {formatShare(result.matchedSharePercent)}
           </p>
+        ) : null}
+        {result.matched && !showShare ? (
+          <p className="mt-2 text-sm text-fog">Not enough players yet to compare</p>
         ) : null}
       </div>
 
@@ -65,7 +71,7 @@ export function PromptReveal({ result }: PromptRevealProps) {
                     {answer.tier ? ` · ${answer.tier}` : ""}
                   </span>
                 </p>
-                {formatShare(answer.sharePercent) ? (
+                {showShare && formatShare(answer.sharePercent) ? (
                   <p className="mt-1 font-mono text-xs text-fog">
                     {formatShare(answer.sharePercent)}
                   </p>
