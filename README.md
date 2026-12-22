@@ -175,6 +175,8 @@ Each image is tagged with the full commit SHA, which is what staging and product
 
 The published web image is built with the default `PARK_THE_BUS_API_URL`. That is fine behind a proxy that routes `/backend/` to the API, as the Compose stack does; the Next.js rewrite is not used in that setup.
 
+The share card ends with a link to the site, taken from `NEXT_PUBLIC_SITE_URL` (a build argument, like the API address: `docker build --build-arg NEXT_PUBLIC_SITE_URL=https://example.com ./web`). Without it the card uses the placeholder `https://parkthebus.example` until the name and domain are decided (#60). Because Next.js fixes `NEXT_PUBLIC_` values at build time, the published image carries the placeholder, so a production image with the real domain needs its own build.
+
 ### Web app without Docker
 
 ```powershell

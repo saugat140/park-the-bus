@@ -56,4 +56,44 @@ describe("ResultsScreen", () => {
     expect(await screen.findByRole("button", { name: /Copied/i })).toBeInTheDocument();
     expect(await screen.findByText("Copied to clipboard")).toBeInTheDocument();
   });
+
+  it("offers the share sheet when the browser has one, and no button when it does not", async () => {
+    const user = userEvent.setup();
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { configurable: true, value: share });
+
+    const { unmount } = render(<ResultsScreen puzzleDate="2026-12-03" stops={stops} />);
+    await user.click(screen.getByRole("button", { name: /Share result/i }));
+
+    expect(share).toHaveBeenCalledTimes(1);
+    const payload = (share.mock.calls[0][0] as { text: string }).text;
+    expect(payload).toContain("Park the Bus — 2026-12-03");
+    expect(payload).toMatch(/https?:\/\/\S+$/);
+    unmount();
+
+    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+    render(<ResultsScreen puzzleDate="2026-12-03" stops={stops} />);
+    expect(screen.queryByRole("button", { name: /Share result/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Copy result/i })).toBeInTheDocument();
+  });
+
+  it("does nothing when the player closes the share sheet, and copies when it fails", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+
+    const share = vi.fn().mockRejectedValueOnce(new DOMException("closed", "AbortError"));
+    Object.defineProperty(navigator, "share", { configurable: true, value: share });
+    render(<ResultsScreen puzzleDate="2026-12-03" stops={stops} />);
+
+    await user.click(screen.getByRole("button", { name: /Share result/i }));
+    expect(writeText).not.toHaveBeenCalled();
+
+    share.mockRejectedValueOnce(new DOMException("blocked", "NotAllowedError"));
+    await user.click(screen.getByRole("button", { name: /Share result/i }));
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Copied to clipboard")).toBeInTheDocument();
+
+    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+  });
 });
