@@ -1,42 +1,36 @@
 @import "tailwindcss";
 
+/* Chalkboard theme (ADR 0008, issue #144). */
 :root {
-  --asphalt: #12161c;
-  --lane: #1a222d;
-  --curb: #2a3544;
-  --fog: #9aa7b8;
-  --ticket: #dce6f2;
-  --route: #ff6b2c;
-  --signal: #f2c14e;
-  --ink: #f4f7fb;
-  --background: var(--asphalt);
-  --foreground: var(--ink);
+  --board: #16241e;
+  --raised: #1d2e26;
+  --chalk: #f1efe6;
+  --dim: #a9b3a8;
+  --rule: #6f8a7b;
+  --lime: #e6f25c;
+  --press: #ff7a5c;
+  --background: var(--board);
+  --foreground: var(--chalk);
 }
 
 @theme inline {
-  --color-asphalt: var(--asphalt);
-  --color-lane: var(--lane);
-  --color-curb: var(--curb);
-  --color-fog: var(--fog);
-  --color-ticket: var(--ticket);
-  --color-route: var(--route);
-  --color-signal: var(--signal);
-  --color-ink: var(--ink);
+  --color-board: var(--board);
+  --color-raised: var(--raised);
+  --color-chalk: var(--chalk);
+  --color-dim: var(--dim);
+  --color-rule: var(--rule);
+  --color-lime: var(--lime);
+  --color-press: var(--press);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-display: var(--font-display);
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
 }
 
+/* Board with a light chalk grain: a small tiled image, no blend modes. */
 body {
-  background-color: var(--asphalt);
-  background-image:
-    linear-gradient(160deg, rgba(255, 107, 44, 0.12), transparent 42%),
-    linear-gradient(rgba(42, 53, 68, 0.35) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(42, 53, 68, 0.35) 1px, transparent 1px);
-  background-size: auto, 48px 48px, 48px 48px;
-  color: var(--ink);
+  background-color: var(--board);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>");
+  color: var(--chalk);
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
@@ -46,7 +40,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 3px solid var(--lime);
   outline-offset: 3px;
 }
 
@@ -56,19 +50,16 @@ body {
   top: 0;
   z-index: 50;
   transform: translateY(-120%);
-  background: var(--signal);
-  color: var(--asphalt);
+  background: var(--lime);
+  color: var(--board);
   padding: 0.65rem 1rem;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.75rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-weight: 800;
 }
 
 .skip-link:focus,
 .skip-link:focus-visible {
   transform: translateY(0.75rem);
-  outline: 2px solid var(--ink);
+  outline: 3px solid var(--chalk);
   outline-offset: 2px;
 }
 
@@ -79,9 +70,66 @@ body {
   }
 }
 
-@keyframes draw-route {
+/* Buttons: square, heavy border, hard shadow that the press squashes. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.6rem 1.1rem;
+  border: 3px solid var(--chalk);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.1;
+  cursor: pointer;
+  transition:
+    transform 0.08s ease-out,
+    box-shadow 0.08s ease-out;
+}
+
+.btn-primary {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--board);
+  box-shadow: 5px 5px 0 var(--chalk);
+}
+
+.btn-primary:focus-visible {
+  outline-color: var(--chalk);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--chalk);
+  box-shadow: 5px 5px 0 var(--lime);
+}
+
+.btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+}
+
+.btn-primary:active:not(:disabled) {
+  box-shadow: 2px 2px 0 var(--chalk);
+}
+
+.btn-secondary:active:not(:disabled) {
+  box-shadow: 2px 2px 0 var(--lime);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* The empty band under the content where the pitch is drawn and the figures, ball and
+   pressure will move (issue #125). Same size on every game screen so nothing jumps. */
+.stage-band {
+  aspect-ratio: 375 / 170;
+}
+
+@keyframes draw-pass {
   from {
-    stroke-dashoffset: 420;
+    stroke-dashoffset: 1;
   }
   to {
     stroke-dashoffset: 0;
@@ -99,20 +147,10 @@ body {
   }
 }
 
-@keyframes stop-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(242, 193, 78, 0.45);
-  }
-  50% {
-    box-shadow: 0 0 0 0.55rem rgba(242, 193, 78, 0);
-  }
-}
-
-.route-line {
-  stroke-dasharray: 420;
-  stroke-dashoffset: 420;
-  animation: draw-route 1.6s ease-out forwards;
+.pass-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw-pass 1.4s ease-out 0.4s forwards;
 }
 
 .rise-in {
@@ -127,20 +165,19 @@ body {
   animation: rise-in 0.7s ease-out 0.3s both;
 }
 
-.stop-pulse {
-  animation: stop-pulse 2.4s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .route-line,
+  .pass-line,
   .rise-in,
   .rise-in-delay,
-  .rise-in-later,
-  .stop-pulse {
+  .rise-in-later {
     animation: none;
   }
 
-  .route-line {
+  .pass-line {
     stroke-dashoffset: 0;
+  }
+
+  .btn {
+    transition: none;
   }
 }
