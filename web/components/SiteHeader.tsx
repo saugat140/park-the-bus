@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PRODUCT_NAME } from "@/lib/site";
 
 export function SiteHeader() {
   return (
@@ -8,7 +9,7 @@ export function SiteHeader() {
           href="/"
           className="font-display text-2xl uppercase leading-none tracking-[0.08em] text-ink sm:text-3xl"
         >
-          Park the Bus
+          {PRODUCT_NAME}
         </Link>
         <nav
           aria-label="Primary"

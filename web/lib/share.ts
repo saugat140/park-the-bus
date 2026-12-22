@@ -1,3 +1,5 @@
+import { PRODUCT_NAME } from "./site";
+
 export type StopOutcome = "correct" | "incorrect" | "timedOut";
 
 export type StopResult = {
@@ -42,7 +44,7 @@ export function buildShareText(
 ): string {
   const distance = totalPoints(stops);
   const lines = [
-    `Park the Bus — ${puzzleDate}`,
+    `${PRODUCT_NAME} — ${puzzleDate}`,
     `Distance: ${distance} pts`,
     "",
     ...stops.map(stopLine),

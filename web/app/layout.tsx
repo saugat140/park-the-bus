@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Barlow_Condensed, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
+import { PRODUCT_NAME } from "@/lib/site";
 
 const display = Barlow_Condensed({
   variable: "--font-display",
@@ -22,7 +23,7 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Park the Bus",
+  title: PRODUCT_NAME,
   description:
     "Free daily soccer trivia. Same prompts for everyone. Rarer correct answers score more.",
 };
