@@ -23,8 +23,9 @@ describe("ResultsScreen", () => {
   it("shows distance summary, stats, and spoiler-free share preview", async () => {
     render(<ResultsScreen puzzleDate="2026-12-03" stops={stops} />);
 
-    expect(screen.getByText(/Distance 10/)).toBeInTheDocument();
-    expect(screen.getByText(/1 of 2 stops scored/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "10 points" })).toBeInTheDocument();
+    expect(screen.getByText(/1 of 2 cleared/)).toBeInTheDocument();
+    expect(screen.getByText("Attack 2")).toBeInTheDocument();
     expect(screen.getAllByText(/Sunday League/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Park the Bus — 2026-12-03/)).toBeInTheDocument();
     expect(screen.getByText(/Distance: 10 pts/)).toBeInTheDocument();
