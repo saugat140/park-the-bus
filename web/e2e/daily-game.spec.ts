@@ -13,18 +13,20 @@ test("plays a full daily set and reaches a spoiler-free results screen", async (
 
   await page.goto("/play");
 
-  // "Stop 01 / 06" tells us how many prompts today's puzzle has.
-  const label = page.getByText(/^Stop 01 \/ \d+$/);
+  // "Attack 1 of 6" tells us how many prompts today's puzzle has. innerText applies the
+  // uppercase styling, so the split ignores case.
+  const label = page.getByText(/^Attack 1 of \d+$/);
   await expect(label).toBeVisible();
-  const total = Number((await label.innerText()).split("/")[1].trim());
+  const total = Number((await label.innerText()).split(/ of /i)[1].trim());
   expect(total).toBeGreaterThan(0);
 
-  for (let position = 1; position <= total; position++) {
-    await expect(
-      page.getByText(`Stop ${String(position).padStart(2, "0")} / ${String(total).padStart(2, "0")}`),
-    ).toBeVisible();
+  // One kick-off screen before the first prompt; after that every prompt follows the
+  // reveal directly, with nothing in between.
+  await page.getByRole("button", { name: "Kick off" }).click();
 
-    await page.getByRole("button", { name: "Start stop" }).click();
+  for (let position = 1; position <= total; position++) {
+    await expect(page.getByText(`Attack ${position} of ${total}`)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Kick off" })).toHaveCount(0);
 
     await page.getByLabel("Your answer").fill(ANSWERS[position % ANSWERS.length]);
     await page.getByRole("button", { name: "Submit" }).click();
@@ -33,26 +35,26 @@ test("plays a full daily set and reaches a spoiler-free results screen", async (
 
     const last = position === total;
     await page
-      .getByRole("button", { name: last ? "Finish route" : "Next stop" })
+      .getByRole("button", { name: last ? "Full time" : "Next attack" })
       .click();
   }
 
   // Results screen.
-  await expect(page.getByText(/^Route complete · \d{4}-\d{2}-\d{2}$/)).toBeVisible();
+  await expect(page.getByText(/^Full time · \d{4}-\d{2}-\d{2}$/)).toBeVisible();
   await expect(
-    page.getByText(new RegExp(`^${total} of ${total} stops scored`)),
+    page.getByText(new RegExp(`^${total} of ${total} cleared`)),
   ).toBeVisible();
 
-  // The headline distance is the sum of the per-stop points shown in the list.
+  // The headline total is the sum of the per-attack points shown in the list.
   const stopPoints = await page
     .getByRole("listitem")
-    .filter({ hasText: /Stop \d+/ })
+    .filter({ hasText: /Attack \d+/ })
     .locator("p", { hasText: /\d+ pts$/ })
     .allInnerTexts();
   expect(stopPoints).toHaveLength(total);
   const distance = stopPoints.reduce((sum, text) => sum + parseInt(text, 10), 0);
   await expect(
-    page.getByRole("heading", { level: 1, name: `Distance ${distance}` }),
+    page.getByRole("heading", { level: 1, name: `${distance} points` }),
   ).toBeVisible();
 
   // Share card: date, distance, one mark per stop, and no answer names.
