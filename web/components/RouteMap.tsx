@@ -5,7 +5,7 @@ export function RouteMap() {
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
       <svg
-        className="absolute inset-y-0 right-[-10%] h-full w-[120%] max-w-none opacity-90 sm:right-0 sm:w-full"
+        className="absolute inset-y-0 right-[-10%] h-full w-[120%] max-w-none opacity-25 sm:right-0 sm:w-full sm:opacity-90"
         viewBox="0 0 800 640"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
