@@ -81,13 +81,13 @@ export function ResultsScreen({ puzzleDate, stops }: ResultsScreenProps) {
   return (
     <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-12 sm:px-8">
       <p className="font-mono text-xs uppercase tracking-[0.28em] text-signal rise-in">
-        Route complete · {puzzleDate}
+        Full time · {puzzleDate}
       </p>
       <h1 className="mt-4 font-display text-4xl uppercase tracking-[0.04em] text-ink sm:text-5xl rise-in">
-        Distance {distance}
+        {distance} points
       </h1>
       <p className="mt-3 text-fog rise-in-delay">
-        {hit} of {stops.length} stops scored · {distance} pts total
+        {hit} of {stops.length} cleared · {distance} points
       </p>
 
       <dl className="mt-8 grid grid-cols-2 gap-4 rise-in-delay sm:grid-cols-4">
@@ -133,7 +133,7 @@ export function ResultsScreen({ puzzleDate, stops }: ResultsScreenProps) {
           >
             <div>
               <p className="font-mono text-xs uppercase tracking-[0.18em] text-fog">
-                Stop {String(stop.position).padStart(2, "0")}
+                Attack {stop.position}
               </p>
               <p className="mt-1 text-ink">
                 {outcomeLabel(stop.outcome)}
