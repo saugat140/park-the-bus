@@ -46,6 +46,21 @@ async function copyText(text: string): Promise<boolean> {
   return ok;
 }
 
+function canShare(): boolean {
+  return typeof navigator !== "undefined" && typeof navigator.share === "function";
+}
+
+// The phone's share sheet. "cancelled" is the player closing it, which is not an error.
+async function shareViaSheet(text: string): Promise<"shared" | "cancelled" | "failed"> {
+  try {
+    await navigator.share({ text });
+    return "shared";
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") return "cancelled";
+    return "failed";
+  }
+}
+
 function formatAverage(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
@@ -139,6 +154,24 @@ export function ResultsScreen({ puzzleDate, stops }: ResultsScreenProps) {
         <pre className="mt-3 overflow-x-auto border border-curb bg-lane px-4 py-3 font-mono text-sm leading-relaxed whitespace-pre-wrap text-ink">
           {shareText}
         </pre>
+        {canShare() ? (
+          <button
+            type="button"
+            className="tap-target mt-4 mr-3 inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
+            onClick={() => {
+              void (async () => {
+                const result = await shareViaSheet(shareText);
+                if (result === "cancelled") return;
+                if (result === "failed") {
+                  // The share sheet is unavailable or refused: copy instead.
+                  setCopyState((await copyText(shareText)) ? "copied" : "failed");
+                }
+              })();
+            }}
+          >
+            Share result
+          </button>
+        ) : null}
         <button
           type="button"
           className="tap-target mt-4 inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
@@ -163,7 +196,7 @@ export function ResultsScreen({ puzzleDate, stops }: ResultsScreenProps) {
               : ""}
         </p>
         <p className="mt-3 text-sm text-fog">
-          Spoiler-free text for WhatsApp, X, or Reddit. No answer names.
+          Spoiler-free text with a link, for WhatsApp, X, or Reddit. No answer names.
         </p>
       </div>
     </section>
