@@ -24,11 +24,21 @@ function stopLine(stop: StopResult): string {
   return "⬛ Missed";
 }
 
-// Spoiler-free: date, total distance, outcome marks, and tier names only.
+// Placeholder until the product name and domain are decided (#60).
+export const DEFAULT_SITE_URL = "https://parkthebus.example";
+
+// NEXT_PUBLIC_SITE_URL is read when the web app is built, so it is fixed in the image.
+export function siteUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  return (configured || DEFAULT_SITE_URL).replace(/\/+$/, "");
+}
+
+// Spoiler-free: date, total distance, outcome marks, tier names, and the site link.
 // No prompt text and no player/club names.
 export function buildShareText(
   puzzleDate: string,
   stops: readonly StopResult[],
+  url: string = siteUrl(),
 ): string {
   const distance = totalPoints(stops);
   const lines = [
@@ -36,6 +46,8 @@ export function buildShareText(
     `Distance: ${distance} pts`,
     "",
     ...stops.map(stopLine),
+    "",
+    url,
   ];
   return lines.join("\n");
 }
