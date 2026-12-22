@@ -58,7 +58,7 @@ function toStopResult(
 }
 
 function promptLabel(prompt: TodayPrompt, total: number): string {
-  return `Stop ${String(prompt.position).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
+  return `Attack ${prompt.position} of ${total}`;
 }
 
 export function GameScreen() {
@@ -83,7 +83,7 @@ export function GameScreen() {
       if (puzzle.prompts.length === 0) {
         setPhase({
           kind: "empty",
-          message: "No reviewed prompts are scheduled for today.",
+          message: "No questions are scheduled for today. Check back tomorrow.",
         });
         return;
       }
@@ -203,8 +203,8 @@ export function GameScreen() {
   if (phase.kind === "loading") {
     return (
       <StatusPanel
-        title="Loading route"
-        body="Fetching today's stops…"
+        title="Loading today's match"
+        body="Getting today's questions…"
         role="status"
       />
     );
@@ -213,7 +213,7 @@ export function GameScreen() {
   if (phase.kind === "error") {
     return (
       <StatusPanel
-        title="Route closed"
+        title="No match right now"
         body={phase.message}
         role="alert"
         onRetry={() => void loadPuzzle()}
@@ -223,7 +223,7 @@ export function GameScreen() {
 
   if (phase.kind === "empty") {
     return (
-      <StatusPanel title="Route closed" body={phase.message} role="status" />
+      <StatusPanel title="No match right now" body={phase.message} role="status" />
     );
   }
 
@@ -241,18 +241,18 @@ export function GameScreen() {
           {promptLabel(prompt, phase.puzzle.prompts.length)}
         </p>
         <h1 className="mt-4 font-display text-4xl uppercase tracking-[0.04em] text-ink sm:text-5xl">
-          Board the next stop
+          Kick off
         </h1>
         <p className="mt-4 text-fog">
-          Free text only. No autocomplete. The timer starts on the server when you
-          begin.
+          Type a name before the clock runs out. The clock starts when you kick
+          off.
         </p>
         <button
           type="button"
           className="tap-target mt-8 inline-flex w-fit items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
           onClick={() => void beginPrompt(phase.puzzle, phase.index)}
         >
-          Start stop
+          Kick off
         </button>
       </section>
     );
@@ -286,14 +286,11 @@ export function GameScreen() {
               });
               return;
             }
-            setPhase({
-              kind: "ready",
-              puzzle: phase.puzzle,
-              index: phase.index + 1,
-            });
+            // No screen in between: the next prompt and its server timer start now.
+            void beginPrompt(phase.puzzle, phase.index + 1);
           }}
         >
-          {hasNext ? "Next stop" : "Finish route"}
+          {hasNext ? "Next attack" : "Full time"}
         </button>
       </section>
     );
