@@ -16,6 +16,9 @@ RUN mkdir -p public
 # The /backend rewrite is fixed at build time, so the API address is a build arg.
 ARG PARK_THE_BUS_API_URL=http://localhost:5114
 ENV PARK_THE_BUS_API_URL=$PARK_THE_BUS_API_URL
+# The link on the share card is also fixed at build time (issue #123). Unset uses the placeholder.
+ARG NEXT_PUBLIC_SITE_URL=
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 RUN npm run build
 
 # Runtime stage: only the standalone server and static files.
