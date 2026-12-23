@@ -11,7 +11,7 @@ type DidYouMeanProps = {
 export function DidYouMean({ choices, disabled, onChoose }: DidYouMeanProps) {
   return (
     <div className="mt-6 space-y-3" role="group" aria-label="Did you mean">
-      <p className="font-mono text-xs uppercase tracking-[0.22em] text-signal">
+      <p className="text-sm text-lime font-semibold">
         Did you mean …?
       </p>
       <ul className="space-y-2">
@@ -26,11 +26,11 @@ export function DidYouMean({ choices, disabled, onChoose }: DidYouMeanProps) {
                 disabled={disabled}
                 aria-label={label}
                 onClick={() => onChoose(choice)}
-                className="tap-target w-full border border-curb bg-lane px-4 py-3 text-left text-ink transition hover:border-route focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:opacity-50"
+                className="tap-target w-full border border-rule bg-raised px-4 py-3 text-left text-chalk transition hover:border-lime focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime disabled:opacity-50"
               >
                 <span className="font-medium">{choice.name}</span>
                 {choice.disambiguation ? (
-                  <span className="mt-1 block font-mono text-xs text-fog">
+                  <span className="mt-1 block text-xs text-dim">
                     {choice.disambiguation}
                   </span>
                 ) : null}

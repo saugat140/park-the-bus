@@ -13,6 +13,7 @@ import {
 import { getOrCreateSessionId } from "@/lib/session";
 import type { StopOutcome, StopResult } from "@/lib/share";
 import { DidYouMean } from "./DidYouMean";
+import { GameFrame } from "./GameFrame";
 import { PromptReveal } from "./PromptReveal";
 import { PromptTimer } from "./PromptTimer";
 import { ResultsScreen } from "./ResultsScreen";
@@ -236,25 +237,25 @@ export function GameScreen() {
   if (phase.kind === "ready") {
     const prompt = phase.puzzle.prompts[phase.index];
     return (
-      <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-12 sm:px-8">
-        <p className="font-mono text-xs uppercase tracking-[0.28em] text-signal">
+      <GameFrame>
+        <p className="text-sm text-lime font-semibold">
           {promptLabel(prompt, phase.puzzle.prompts.length)}
         </p>
-        <h1 className="mt-4 font-display text-4xl uppercase tracking-[0.04em] text-ink sm:text-5xl">
+        <h1 className="mt-4 text-4xl text-chalk sm:text-5xl font-extrabold tracking-tight">
           Kick off
         </h1>
-        <p className="mt-4 text-fog">
+        <p className="mt-4 text-dim">
           Type a name before the clock runs out. The clock starts when you kick
           off.
         </p>
         <button
           type="button"
-          className="tap-target mt-8 inline-flex w-fit items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
+          className="btn btn-primary tap-target mt-8 w-fit"
           onClick={() => void beginPrompt(phase.puzzle, phase.index)}
         >
           Kick off
         </button>
-      </section>
+      </GameFrame>
     );
   }
 
@@ -262,11 +263,11 @@ export function GameScreen() {
     const prompt = phase.puzzle.prompts[phase.index];
     const hasNext = phase.index + 1 < phase.puzzle.prompts.length;
     return (
-      <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-12 sm:px-8">
-        <p className="font-mono text-xs uppercase tracking-[0.28em] text-signal">
+      <GameFrame>
+        <p className="text-sm text-lime font-semibold">
           {promptLabel(prompt, phase.puzzle.prompts.length)}
         </p>
-        <h2 className="mt-4 font-display text-4xl uppercase tracking-[0.04em] text-ink">
+        <h2 className="mt-4 text-4xl text-chalk font-extrabold tracking-tight">
           {phase.result.outcome === "correct"
             ? "Correct"
             : phase.result.outcome === "timedOut"
@@ -276,7 +277,7 @@ export function GameScreen() {
         <PromptReveal result={phase.result} />
         <button
           type="button"
-          className="tap-target mt-8 inline-flex w-fit items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
+          className="btn btn-primary tap-target mt-8 w-fit"
           onClick={() => {
             if (!hasNext) {
               setPhase({
@@ -292,23 +293,20 @@ export function GameScreen() {
         >
           {hasNext ? "Next attack" : "Full time"}
         </button>
-      </section>
+      </GameFrame>
     );
   }
 
   const prompt = phase.puzzle.prompts[phase.index];
   return (
-    <section
-      className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-12 sm:px-8"
-      aria-busy={phase.busy}
-    >
+    <GameFrame busy={phase.busy}>
       <div className="flex items-center justify-between gap-4">
-        <p className="font-mono text-xs uppercase tracking-[0.28em] text-signal">
+        <p className="text-sm text-lime font-semibold">
           {promptLabel(prompt, phase.puzzle.prompts.length)}
         </p>
         <PromptTimer endsAt={phase.endsAt} onExpire={onExpire} />
       </div>
-      <h1 className="mt-6 font-display text-3xl uppercase leading-tight tracking-[0.04em] text-ink sm:text-4xl">
+      <h1 className="mt-6 text-3xl leading-tight text-chalk sm:text-4xl font-extrabold tracking-tight">
         {prompt.text}
       </h1>
 
@@ -341,7 +339,7 @@ export function GameScreen() {
           }}
         >
           <label className="block">
-            <span className="font-mono text-xs uppercase tracking-[0.22em] text-fog">
+            <span className="text-sm text-dim font-semibold">
               Your answer
             </span>
             <input
@@ -356,20 +354,20 @@ export function GameScreen() {
               onChange={(event) =>
                 setPhase({ ...phase, draft: event.target.value })
               }
-              className="mt-2 w-full border border-curb bg-lane px-4 py-3 text-lg text-ink outline-none transition focus:border-route"
+              className="mt-2 w-full border border-rule bg-raised px-4 py-3 text-lg text-chalk outline-none transition focus:border-lime"
               placeholder="Type a name"
             />
           </label>
           <button
             type="submit"
             disabled={phase.busy || !phase.draft.trim()}
-            className="tap-target inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn btn-primary tap-target disabled:cursor-not-allowed disabled:opacity-40"
           >
             Submit
           </button>
         </form>
       )}
-    </section>
+    </GameFrame>
   );
 }
 
@@ -385,23 +383,20 @@ function StatusPanel({
   onRetry?: () => void;
 }) {
   return (
-    <section
-      role={role}
-      className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-12 sm:px-8"
-    >
-      <h1 className="font-display text-4xl uppercase tracking-[0.04em] text-ink">
+    <GameFrame role={role}>
+      <h1 className="text-4xl text-chalk font-extrabold tracking-tight">
         {title}
       </h1>
-      <p className="mt-4 text-fog">{body}</p>
+      <p className="mt-4 text-dim">{body}</p>
       {onRetry ? (
         <button
           type="button"
-          className="tap-target mt-8 inline-flex w-fit items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
+          className="btn btn-primary tap-target mt-8 w-fit"
           onClick={onRetry}
         >
           Retry
         </button>
       ) : null}
-    </section>
+    </GameFrame>
   );
 }

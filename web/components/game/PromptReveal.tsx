@@ -31,48 +31,48 @@ export function PromptReveal({ result }: PromptRevealProps) {
     <div className="mt-6 space-y-6 rise-in">
       <div>
         {result.matched ? (
-          <p className="text-lg text-ink">
+          <p className="text-lg text-chalk">
             <span className="font-medium">{formatAnswer(result.matched)}</span>
-            <span className="text-fog">
+            <span className="text-dim">
               {" "}
               · {result.points} pts
               {result.matchedTier ? ` · ${result.matchedTier}` : ""}
             </span>
           </p>
         ) : (
-          <p className="text-lg text-fog">{result.points} pts</p>
+          <p className="text-lg text-dim">{result.points} pts</p>
         )}
         {result.matched && showShare && formatShare(result.matchedSharePercent) ? (
-          <p className="mt-2 font-mono text-xs uppercase tracking-[0.18em] text-signal">
+          <p className="mt-2 text-sm text-lime font-semibold">
             {formatShare(result.matchedSharePercent)}
           </p>
         ) : null}
         {result.matched && !showShare ? (
-          <p className="mt-2 text-sm text-fog">Not enough players yet to compare</p>
+          <p className="mt-2 text-sm text-dim">Not enough players yet to compare</p>
         ) : null}
       </div>
 
       {rarest.length > 0 ? (
         <div className="rise-in-delay">
-          <p className="font-mono text-xs uppercase tracking-[0.22em] text-signal">
+          <p className="text-sm text-lime font-semibold">
             Rarest answers
           </p>
           <ol className="mt-3 space-y-2">
             {rarest.map((answer) => (
               <li
                 key={`${answer.name}:${answer.disambiguation ?? ""}`}
-                className="border-l-2 border-route pl-3"
+                className="border-l-2 border-lime pl-3"
               >
-                <p className="text-ink">
+                <p className="text-chalk">
                   <span className="font-medium">{formatAnswer(answer)}</span>
-                  <span className="text-fog">
+                  <span className="text-dim">
                     {" "}
                     · {answer.points} pts
                     {answer.tier ? ` · ${answer.tier}` : ""}
                   </span>
                 </p>
                 {showShare && formatShare(answer.sharePercent) ? (
-                  <p className="mt-1 font-mono text-xs text-fog">
+                  <p className="mt-1 text-xs text-dim">
                     {formatShare(answer.sharePercent)}
                   </p>
                 ) : null}

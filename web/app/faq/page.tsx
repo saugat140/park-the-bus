@@ -42,21 +42,21 @@ const faqs = [
 export default function FaqPage() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-5 py-12 sm:px-8 sm:py-16">
-      <p className="font-mono text-xs uppercase tracking-[0.28em] text-signal">
+      <p className="text-sm text-lime font-semibold">
         Help
       </p>
-      <h1 className="mt-4 font-display text-5xl uppercase tracking-[0.04em] text-ink sm:text-6xl">
+      <h1 className="mt-4 text-5xl text-chalk sm:text-6xl font-extrabold tracking-tight">
         FAQ
       </h1>
-      <p className="mt-5 max-w-3xl text-fog">
+      <p className="mt-5 max-w-3xl text-dim">
         Scoring, tiers, and how the daily game works.
       </p>
 
       <div className="mt-10 space-y-6">
         {faqs.map((item) => (
-          <section key={item.q} className="border-l-2 border-route pl-4">
-            <h2 className="text-xl font-medium text-ink">{item.q}</h2>
-            <p className="mt-2 text-fog">{item.a}</p>
+          <section key={item.q} className="border-l-2 border-lime pl-4">
+            <h2 className="text-xl font-medium text-chalk">{item.q}</h2>
+            <p className="mt-2 text-dim">{item.a}</p>
           </section>
         ))}
       </div>
@@ -64,13 +64,13 @@ export default function FaqPage() {
       <div className="mt-12 flex flex-wrap gap-4">
         <Link
           href="/how-to-play"
-          className="inline-flex items-center border border-curb px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-ink transition hover:border-signal"
+          className="btn btn-secondary"
         >
           How to play
         </Link>
         <Link
           href="/play"
-          className="inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
+          className="btn btn-primary"
         >
           Play today&apos;s match
         </Link>

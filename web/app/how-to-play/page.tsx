@@ -34,25 +34,25 @@ const steps = [
 export default function HowToPlayPage() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-5 py-12 sm:px-8 sm:py-16">
-      <p className="font-mono text-xs uppercase tracking-[0.28em] text-signal">
+      <p className="text-sm text-lime font-semibold">
         Match guide
       </p>
-      <h1 className="mt-4 font-display text-5xl uppercase tracking-[0.04em] text-ink sm:text-6xl">
+      <h1 className="mt-4 text-5xl text-chalk sm:text-6xl font-extrabold tracking-tight">
         How to play
       </h1>
-      <p className="mt-5 max-w-3xl text-fog">
+      <p className="mt-5 max-w-3xl text-dim">
         {PRODUCT_NAME} is a free daily soccer trivia game. Everyone gets the same
         prompts for the day, so scores and share cards are comparable.
       </p>
 
       <ol className="mt-10 space-y-4">
         {steps.map((step, index) => (
-          <li key={step.title} className="border-l-2 border-route pl-4">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-signal">
+          <li key={step.title} className="border-l-2 border-lime pl-4">
+            <p className="text-sm text-lime font-semibold">
               Step {index + 1}
             </p>
-            <h2 className="mt-1 text-xl font-medium text-ink">{step.title}</h2>
-            <p className="mt-2 text-fog">{step.body}</p>
+            <h2 className="mt-1 text-xl font-medium text-chalk">{step.title}</h2>
+            <p className="mt-2 text-dim">{step.body}</p>
           </li>
         ))}
       </ol>
@@ -60,13 +60,13 @@ export default function HowToPlayPage() {
       <div className="mt-12 flex flex-wrap gap-4">
         <Link
           href="/play"
-          className="inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
+          className="btn btn-primary"
         >
           Play today&apos;s match
         </Link>
         <Link
           href="/faq"
-          className="inline-flex items-center border border-curb px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-ink transition hover:border-signal"
+          className="btn btn-secondary"
         >
           Read FAQ
         </Link>
