@@ -80,46 +80,46 @@ export function ResultsScreen({ puzzleDate, stops }: ResultsScreenProps) {
 
   return (
     <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-12 sm:px-8">
-      <p className="font-mono text-xs uppercase tracking-[0.28em] text-signal rise-in">
+      <p className="text-sm text-lime rise-in font-semibold">
         Full time · {puzzleDate}
       </p>
-      <h1 className="mt-4 font-display text-4xl uppercase tracking-[0.04em] text-ink sm:text-5xl rise-in">
+      <h1 className="mt-4 text-4xl text-chalk sm:text-5xl rise-in font-extrabold tracking-tight">
         {distance} points
       </h1>
-      <p className="mt-3 text-fog rise-in-delay">
+      <p className="mt-3 text-dim rise-in-delay">
         {hit} of {stops.length} cleared · {distance} points
       </p>
 
       <dl className="mt-8 grid grid-cols-2 gap-4 rise-in-delay sm:grid-cols-4">
         <div>
-          <dt className="font-mono text-xs uppercase tracking-[0.18em] text-fog">
+          <dt className="text-sm text-dim font-semibold">
             Streak
           </dt>
-          <dd className="mt-1 font-display text-2xl uppercase text-ink">
+          <dd className="mt-1 text-2xl text-chalk font-extrabold tracking-tight">
             {stats.currentStreak}
           </dd>
         </div>
         <div>
-          <dt className="font-mono text-xs uppercase tracking-[0.18em] text-fog">
+          <dt className="text-sm text-dim font-semibold">
             Best
           </dt>
-          <dd className="mt-1 font-display text-2xl uppercase text-ink">
+          <dd className="mt-1 text-2xl text-chalk font-extrabold tracking-tight">
             {stats.bestStreak}
           </dd>
         </div>
         <div>
-          <dt className="font-mono text-xs uppercase tracking-[0.18em] text-fog">
+          <dt className="text-sm text-dim font-semibold">
             Games
           </dt>
-          <dd className="mt-1 font-display text-2xl uppercase text-ink">
+          <dd className="mt-1 text-2xl text-chalk font-extrabold tracking-tight">
             {stats.gamesPlayed}
           </dd>
         </div>
         <div>
-          <dt className="font-mono text-xs uppercase tracking-[0.18em] text-fog">
+          <dt className="text-sm text-dim font-semibold">
             Avg pts
           </dt>
-          <dd className="mt-1 font-display text-2xl uppercase text-ink">
+          <dd className="mt-1 text-2xl text-chalk font-extrabold tracking-tight">
             {formatAverage(stats.averagePoints)}
           </dd>
         </div>
@@ -129,35 +129,35 @@ export function ResultsScreen({ puzzleDate, stops }: ResultsScreenProps) {
         {stops.map((stop) => (
           <li
             key={stop.position}
-            className="flex items-baseline justify-between gap-4 border-l-2 border-route pl-3"
+            className="flex items-baseline justify-between gap-4 border-l-2 border-lime pl-3"
           >
             <div>
-              <p className="font-mono text-xs uppercase tracking-[0.18em] text-fog">
+              <p className="text-sm text-dim font-semibold">
                 Attack {stop.position}
               </p>
-              <p className="mt-1 text-ink">
+              <p className="mt-1 text-chalk">
                 {outcomeLabel(stop.outcome)}
                 {stop.outcome === "correct" && stop.tier
                   ? ` · ${stop.tier}`
                   : ""}
               </p>
             </div>
-            <p className="font-mono text-sm text-signal">{stop.points} pts</p>
+            <p className="text-sm text-lime">{stop.points} pts</p>
           </li>
         ))}
       </ol>
 
       <div className="mt-10 rise-in-later">
-        <p className="font-mono text-xs uppercase tracking-[0.22em] text-signal">
+        <p className="text-sm text-lime font-semibold">
           Share card
         </p>
-        <pre className="mt-3 overflow-x-auto border border-curb bg-lane px-4 py-3 font-mono text-sm leading-relaxed whitespace-pre-wrap text-ink">
+        <pre className="mt-3 overflow-x-auto border border-rule bg-raised px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-chalk">
           {shareText}
         </pre>
         {canShare() ? (
           <button
             type="button"
-            className="tap-target mt-4 mr-3 inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
+            className="btn btn-primary tap-target mt-4 mr-3"
             onClick={() => {
               void (async () => {
                 const result = await shareViaSheet(shareText);
@@ -174,7 +174,7 @@ export function ResultsScreen({ puzzleDate, stops }: ResultsScreenProps) {
         ) : null}
         <button
           type="button"
-          className="tap-target mt-4 inline-flex items-center bg-route px-5 py-3 font-mono text-sm uppercase tracking-[0.18em] text-asphalt transition hover:bg-signal"
+          className="btn btn-primary tap-target mt-4"
           onClick={() => {
             void (async () => {
               const ok = await copyText(shareText);
@@ -188,14 +188,14 @@ export function ResultsScreen({ puzzleDate, stops }: ResultsScreenProps) {
               ? "Copy failed"
               : "Copy result"}
         </button>
-        <p aria-live="polite" className="mt-2 font-mono text-xs uppercase tracking-[0.18em] text-signal">
+        <p aria-live="polite" className="mt-2 text-sm text-lime font-semibold">
           {copyState === "copied"
             ? "Copied to clipboard"
             : copyState === "failed"
               ? "Copy failed"
               : ""}
         </p>
-        <p className="mt-3 text-sm text-fog">
+        <p className="mt-3 text-sm text-dim">
           Spoiler-free text with a link, for WhatsApp, X, or Reddit. No answer names.
         </p>
       </div>
