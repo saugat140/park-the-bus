@@ -58,6 +58,38 @@ describe("GameScreen flow", () => {
     expect(api.startPrompt).not.toHaveBeenCalled();
   });
 
+  it("draws the opposition closing in below the prompt, and stops it when an answer is sent", async () => {
+    const user = userEvent.setup();
+    let release: (value: AnswerPromptResponse) => void = () => {};
+    api.answerPrompt.mockImplementation(
+      () => new Promise<AnswerPromptResponse>((resolve) => (release = resolve)),
+    );
+    const { container } = render(<GameScreen />);
+
+    await user.click(await screen.findByRole("button", { name: "Kick off" }));
+    await screen.findByText("First prompt text");
+
+    // The pressure picture sits in the stage band, after the prompt and the answer field.
+    const stage = container.querySelector("[data-stage]");
+    const pressure = stage?.querySelector("svg[data-pressure]");
+    expect(pressure).not.toBeNull();
+    await waitFor(() => expect(pressure).toHaveAttribute("data-stopped", "false"));
+    const form = container.querySelector("form");
+    expect(form?.compareDocumentPosition(stage as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    await user.type(screen.getByLabelText("Your answer"), "Alex Common");
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() =>
+      expect(container.querySelector("svg[data-pressure]")).toHaveAttribute(
+        "data-stopped",
+        "true",
+      ),
+    );
+
+    release(correct);
+    expect(await screen.findByRole("button", { name: "Next attack" })).toBeInTheDocument();
+  });
+
   it("starts the next prompt straight from the reveal, with no screen in between", async () => {
     const user = userEvent.setup();
     render(<GameScreen />);
