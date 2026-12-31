@@ -16,7 +16,11 @@ import { DidYouMean } from "./DidYouMean";
 import { GameFrame } from "./GameFrame";
 import { PromptReveal } from "./PromptReveal";
 import { PromptTimer } from "./PromptTimer";
+import { TimerPressure } from "./TimerPressure";
 import { ResultsScreen } from "./ResultsScreen";
+
+// Used until the server says how long the countdown is (Game:PromptDurationSeconds).
+const DEFAULT_DURATION_MS = 25_000;
 
 type Phase =
   | { kind: "loading" }
@@ -28,6 +32,8 @@ type Phase =
       puzzle: TodayPuzzle;
       index: number;
       endsAt: string;
+      // The length of the countdown, for the pressure picture.
+      durationMs: number;
       draft: string;
       busy: boolean;
       choices: AnswerChoice[] | null;
@@ -68,6 +74,8 @@ export function GameScreen() {
   const expireLock = useRef(false);
   const routeStops = useRef<StopResult[]>([]);
   const playingRef = useRef<Extract<Phase, { kind: "playing" }> | null>(null);
+  // Length of the current countdown, kept so the pressure picture survives resubmits.
+  const durationMs = useRef(DEFAULT_DURATION_MS);
   const loadGeneration = useRef(0);
 
   useEffect(() => {
@@ -109,23 +117,27 @@ export function GameScreen() {
     const session = sessionId.current ?? getOrCreateSessionId();
     sessionId.current = session;
     expireLock.current = false;
+    durationMs.current = DEFAULT_DURATION_MS;
     if (index === 0) routeStops.current = [];
     setPhase({
       kind: "playing",
       puzzle,
       index,
-      endsAt: new Date(Date.now() + 25_000).toISOString(),
+      endsAt: new Date(Date.now() + DEFAULT_DURATION_MS).toISOString(),
+      durationMs: DEFAULT_DURATION_MS,
       draft: "",
       busy: true,
       choices: null,
     });
     try {
       const started = await startPrompt(prompt.promptId, session);
+      if (started.durationSeconds > 0) durationMs.current = started.durationSeconds * 1000;
       setPhase({
         kind: "playing",
         puzzle,
         index,
         endsAt: started.endsAt,
+        durationMs: durationMs.current,
         draft: "",
         busy: false,
         choices: null,
@@ -154,6 +166,7 @@ export function GameScreen() {
         puzzle,
         index,
         endsAt,
+        durationMs: durationMs.current,
         draft: text,
         busy: true,
         choices: null,
@@ -171,6 +184,7 @@ export function GameScreen() {
             puzzle,
             index,
             endsAt,
+            durationMs: durationMs.current,
             draft: text,
             busy: false,
             choices: result.choices,
@@ -299,7 +313,16 @@ export function GameScreen() {
 
   const prompt = phase.puzzle.prompts[phase.index];
   return (
-    <GameFrame busy={phase.busy}>
+    <GameFrame
+      busy={phase.busy}
+      stage={
+        <TimerPressure
+          endsAt={phase.endsAt}
+          durationMs={phase.durationMs}
+          stopped={phase.busy}
+        />
+      }
+    >
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-lime font-semibold">
           {promptLabel(prompt, phase.puzzle.prompts.length)}

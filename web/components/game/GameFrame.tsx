@@ -7,6 +7,8 @@ type GameFrameProps = {
   variant?: "play" | "home";
   role?: "status" | "alert";
   busy?: boolean;
+  // Drawn inside the stage band (the timer pressure, later the clearance).
+  stage?: ReactNode;
 };
 
 // One column for every game screen (issue #144): the content on top, then an empty
@@ -20,6 +22,7 @@ export function GameFrame({
   variant = "play",
   role,
   busy,
+  stage,
 }: GameFrameProps) {
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
@@ -35,7 +38,9 @@ export function GameFrame({
         >
           {children}
         </Tag>
-        <div data-stage className="stage-band relative z-10 w-full" aria-hidden="true" />
+        <div data-stage className="stage-band relative z-10 w-full" aria-hidden="true">
+          {stage}
+        </div>
       </div>
     </div>
   );
