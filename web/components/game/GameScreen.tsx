@@ -14,9 +14,10 @@ import { getOrCreateSessionId } from "@/lib/session";
 import type { StopOutcome, StopResult } from "@/lib/share";
 import { DidYouMean } from "./DidYouMean";
 import { GameFrame } from "./GameFrame";
-import { PromptReveal } from "./PromptReveal";
 import { PromptTimer } from "./PromptTimer";
+import { SettledPrompt } from "./SettledPrompt";
 import { TimerPressure } from "./TimerPressure";
+import { pressureProgress } from "@/lib/pressure";
 import { ResultsScreen } from "./ResultsScreen";
 
 // Used until the server says how long the countdown is (Game:PromptDurationSeconds).
@@ -43,6 +44,8 @@ type Phase =
       puzzle: TodayPuzzle;
       index: number;
       result: AnswerPromptResponse;
+      // How far the opposition had closed in when the answer was sent, for the sequence.
+      pressure: number;
     }
   | { kind: "done"; puzzle: TodayPuzzle; stops: StopResult[] };
 
@@ -161,6 +164,7 @@ export function GameScreen() {
       const prompt = puzzle.prompts[index];
       const session = sessionId.current ?? getOrCreateSessionId();
       sessionId.current = session;
+      const pressure = pressureProgress(Date.parse(endsAt) - Date.now(), durationMs.current);
       setPhase({
         kind: "playing",
         puzzle,
@@ -196,7 +200,7 @@ export function GameScreen() {
           ...routeStops.current,
           toStopResult(promptMeta, result),
         ];
-        setPhase({ kind: "settled", puzzle, index, result });
+        setPhase({ kind: "settled", puzzle, index, result, pressure });
       } catch (error) {
         setPhase({
           kind: "error",
@@ -277,37 +281,24 @@ export function GameScreen() {
     const prompt = phase.puzzle.prompts[phase.index];
     const hasNext = phase.index + 1 < phase.puzzle.prompts.length;
     return (
-      <GameFrame>
-        <p className="text-sm text-lime font-semibold">
-          {promptLabel(prompt, phase.puzzle.prompts.length)}
-        </p>
-        <h2 className="mt-4 text-4xl text-chalk font-extrabold tracking-tight">
-          {phase.result.outcome === "correct"
-            ? "Correct"
-            : phase.result.outcome === "timedOut"
-              ? "Timed out"
-              : "Incorrect"}
-        </h2>
-        <PromptReveal result={phase.result} />
-        <button
-          type="button"
-          className="btn btn-primary tap-target mt-8 w-fit"
-          onClick={() => {
-            if (!hasNext) {
-              setPhase({
-                kind: "done",
-                puzzle: phase.puzzle,
-                stops: routeStops.current,
-              });
-              return;
-            }
-            // No screen in between: the next prompt and its server timer start now.
-            void beginPrompt(phase.puzzle, phase.index + 1);
-          }}
-        >
-          {hasNext ? "Next attack" : "Full time"}
-        </button>
-      </GameFrame>
+      <SettledPrompt
+        label={promptLabel(prompt, phase.puzzle.prompts.length)}
+        result={phase.result}
+        pressure={phase.pressure}
+        nextLabel={hasNext ? "Next attack" : "Full time"}
+        onNext={() => {
+          if (!hasNext) {
+            setPhase({
+              kind: "done",
+              puzzle: phase.puzzle,
+              stops: routeStops.current,
+            });
+            return;
+          }
+          // No screen in between: the next prompt and its server timer start now.
+          void beginPrompt(phase.puzzle, phase.index + 1);
+        }}
+      />
     );
   }
 
