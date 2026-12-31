@@ -12,6 +12,10 @@ export const STAGE = {
   // Where your defender and the ball are.
   defenderX: 95,
   ballX: 150,
+  // The players are drawn at this share of their pose-sheet size, so the goals, the ball
+  // and a few of them fit in the band.
+  figureScale: 0.6,
+  ballRadius: 5,
 } as const;
 
 export type Presser = {

@@ -22,6 +22,8 @@ type FigureProps = {
   // Where the hip would be on the x axis, and the y of the ground line the foot stands on.
   x: number;
   ground: number;
+  // 1 is the size of the pose sheet; the stage draws players smaller.
+  scale?: number;
 };
 
 const SHIRT: Record<Team, string> = {
@@ -39,7 +41,7 @@ function resolve(pose: PoseName | Pose): Pose {
 // One generic, faceless player (no kit, crest, face or likeness). It draws a single pose;
 // AnimatedFigure moves it between poses. This is the only place the drawing lives, so an
 // artist's figures could replace it later.
-export function Figure({ pose, team = "own", facing = 1, x, ground }: FigureProps) {
+export function Figure({ pose, team = "own", facing = 1, x, ground, scale = 1 }: FigureProps) {
   const joints = solveFigure(resolve(pose));
   const shirt = SHIRT[team];
   const limb = "fill-none [stroke-linecap:round] [stroke-linejoin:round]";
@@ -47,7 +49,7 @@ export function Figure({ pose, team = "own", facing = 1, x, ground }: FigureProp
   return (
     <g
       data-figure={team}
-      transform={`translate(${x.toFixed(1)} ${(ground - joints.low).toFixed(1)}) scale(${facing} 1)`}
+      transform={`translate(${x.toFixed(1)} ${(ground - joints.low * scale).toFixed(1)}) scale(${facing * scale} ${scale})`}
       aria-hidden="true"
     >
       {/* the side away from the viewer, drawn first and dimmer */}
