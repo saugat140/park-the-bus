@@ -68,14 +68,25 @@ export function TimerPressure({ endsAt, durationMs, stopped = false }: TimerPres
       />
       <circle
         cx={STAGE.ballX}
-        cy={STAGE.ground - 6}
-        r={10 + progress * 8}
+        cy={STAGE.ground - STAGE.ballRadius}
+        r={8 + progress * 6}
         className="fill-none stroke-press"
         strokeWidth={2}
         opacity={halo * 0.9}
       />
-      <circle cx={STAGE.ballX} cy={STAGE.ground - 6} r={6} className="fill-chalk" />
-      <Figure pose="stand" team="own" x={STAGE.defenderX} ground={STAGE.ground} />
+      <circle
+        cx={STAGE.ballX}
+        cy={STAGE.ground - STAGE.ballRadius}
+        r={STAGE.ballRadius}
+        className="fill-chalk"
+      />
+      <Figure
+        pose="stand"
+        team="own"
+        x={STAGE.defenderX}
+        ground={STAGE.ground}
+        scale={STAGE.figureScale}
+      />
       <g opacity={presserOpacity(progress)}>
         {PRESSERS.map((presser) => (
           <Figure
@@ -85,6 +96,7 @@ export function TimerPressure({ endsAt, durationMs, stopped = false }: TimerPres
             facing={-1}
             x={presserX(presser, progress)}
             ground={presser.ground}
+            scale={STAGE.figureScale}
           />
         ))}
       </g>

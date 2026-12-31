@@ -28,6 +28,7 @@ export const POSE_NAMES = [
   "beaten",
   "shoot",
   "celebrate",
+  "block",
 ] as const;
 
 export type PoseName = (typeof POSE_NAMES)[number];
@@ -58,6 +59,8 @@ export const POSES: Record<PoseName, Pose> = {
   shoot: p(8, 50, 20, -55, 30, 70, 8, 4, 8),
   // Arms raised, feet planted (the figure always keeps a foot on the ground line).
   celebrate: p(-6, 155, 12, 120, 25, 14, 12, -14, 12),
+  // Throwing yourself in front of a shot: crouched, arms wide.
+  block: p(18, 60, 20, -50, 25, 38, 50, -22, 40),
 };
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;

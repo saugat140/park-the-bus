@@ -88,6 +88,10 @@ describe("GameScreen flow", () => {
 
     release(correct);
     expect(await screen.findByRole("button", { name: "Next attack" })).toBeInTheDocument();
+
+    // The answer is on screen as text, and the clearance plays in the same stage band.
+    expect(screen.getByRole("heading", { level: 2, name: "Correct" })).toBeInTheDocument();
+    expect(container.querySelector("[data-stage] svg[data-sequence='clearance']")).not.toBeNull();
   });
 
   it("starts the next prompt straight from the reveal, with no screen in between", async () => {
