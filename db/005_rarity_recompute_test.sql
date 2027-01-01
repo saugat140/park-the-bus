@@ -1,4 +1,4 @@
--- Smoke test for db/005_rarity_recompute.sql. Issue #27.
+-- Smoke test for db/005_rarity_recompute.sql. Issues #27 and #119.
 -- Apply 001, 004, and 005 first. Rolls back.
 --
 --   psql -d park_the_bus -v ON_ERROR_STOP=1 -f db/005_rarity_recompute_test.sql
@@ -77,7 +77,8 @@ DECLARE
   rare_tier smallint;
   common_prior numeric;
 BEGIN
-  SELECT recompute_prompt_answer_rarity(20) INTO updated;
+  -- Observed rarity on, on a day that has no puzzle in this test.
+  SELECT recompute_prompt_answer_rarity(20, true, DATE '2026-12-01') INTO updated;
   IF updated <> 2 THEN
     RAISE EXCEPTION 'expected two prompt_answers updated, got %', updated;
   END IF;
@@ -130,7 +131,7 @@ DECLARE
   rare_tier smallint;
   rare_count integer;
 BEGIN
-  PERFORM recompute_prompt_answer_rarity(20);
+  PERFORM recompute_prompt_answer_rarity(20, true, DATE '2026-12-01');
 
   SELECT pa.observed_count, pa.blended_rarity, pa.tier_number
   INTO rare_count, rare_blend, rare_tier
@@ -143,6 +144,74 @@ BEGIN
   END IF;
   IF rare_tier IS DISTINCT FROM 6 THEN
     RAISE EXCEPTION 'fame 1 with no blend should be World Cup, got %', rare_tier;
+  END IF;
+END;
+$$;
+
+-- Issue #119. Put the submissions back: nine for Common Pick, one for Rare Pick.
+INSERT INTO submissions (
+  puzzle_date, prompt_id, session_id, raw_input,
+  matched_entity_id, correct, points)
+SELECT DATE '2026-11-23', p.id, gen_random_uuid(), e.canonical_name, e.id, true, 10
+FROM prompts AS p
+JOIN entities AS e ON e.canonical_name = 'Common Pick'
+CROSS JOIN generate_series(1, 9)
+WHERE p.prompt_text = 'Name a recompute sample';
+
+INSERT INTO submissions (
+  puzzle_date, prompt_id, session_id, raw_input,
+  matched_entity_id, correct, points)
+SELECT DATE '2026-11-23', p.id, gen_random_uuid(), e.canonical_name, e.id, true, 100
+FROM prompts AS p
+JOIN entities AS e ON e.canonical_name = 'Rare Pick'
+WHERE p.prompt_text = 'Name a recompute sample';
+
+-- Observed rarity off (the default): the blend is written, the tiers follow fame.
+DO $$
+DECLARE
+  rare_blend numeric;
+  rare_tier smallint;
+  common_tier smallint;
+BEGIN
+  PERFORM recompute_prompt_answer_rarity(20, false, DATE '2026-12-01');
+
+  SELECT pa.blended_rarity, pa.tier_number INTO rare_blend, rare_tier
+  FROM prompt_answers AS pa JOIN entities AS e ON e.id = pa.entity_id
+  WHERE e.canonical_name = 'Rare Pick';
+  SELECT pa.tier_number INTO common_tier
+  FROM prompt_answers AS pa JOIN entities AS e ON e.id = pa.entity_id
+  WHERE e.canonical_name = 'Common Pick';
+
+  IF rare_blend IS DISTINCT FROM round(290::numeric / 3, 6) THEN
+    RAISE EXCEPTION 'off mode must still record the blend, got %', rare_blend;
+  END IF;
+  IF rare_tier IS DISTINCT FROM 6 OR common_tier IS DISTINCT FROM 1 THEN
+    RAISE EXCEPTION 'off mode should keep the fame tiers 6 and 1, got % and %', rare_tier, common_tier;
+  END IF;
+END;
+$$;
+
+-- The puzzle for p_today keeps its tiers, even with observed rarity on.
+DO $$
+DECLARE
+  rare_tier smallint;
+BEGIN
+  PERFORM recompute_prompt_answer_rarity(20, true, DATE '2026-11-23');
+
+  SELECT pa.tier_number INTO rare_tier
+  FROM prompt_answers AS pa JOIN entities AS e ON e.id = pa.entity_id
+  WHERE e.canonical_name = 'Rare Pick';
+  IF rare_tier IS DISTINCT FROM 6 THEN
+    RAISE EXCEPTION 'the tiers of the puzzle for today must not change, got %', rare_tier;
+  END IF;
+
+  PERFORM recompute_prompt_answer_rarity(20, true, DATE '2026-11-24');
+
+  SELECT pa.tier_number INTO rare_tier
+  FROM prompt_answers AS pa JOIN entities AS e ON e.id = pa.entity_id
+  WHERE e.canonical_name = 'Rare Pick';
+  IF rare_tier IS DISTINCT FROM 5 THEN
+    RAISE EXCEPTION 'the next day should follow the blend into tier 5, got %', rare_tier;
   END IF;
 END;
 $$;
