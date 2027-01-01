@@ -138,6 +138,8 @@ That password is only the local database. `dotnet test api/ParkTheBus.slnx` star
 
 Apply `db/004_tier_assignment.sql` then `db/005_rarity_recompute.sql` after the schema. The API hosts a UTC nightly recompute (default 03:00, `Game:RarityRecomputeHourUtc`). A host cron can instead run `SELECT recompute_prompt_answer_rarity();`. The puzzle does not wait on that job. With several API copies, the job takes a PostgreSQL advisory lock first, so one copy runs it and the others skip and log it. To run it from a host cron only, set `Game__EnableRarityRecomputeHostedService=false`.
 
+**Tiers come from the curated fame rating until you switch observed rarity on.** The job always records `observed_count` and `blended_rarity`, so the data builds up, but with `Game__UseObservedRarity=false` (the default) `tier_number` is set from `prior_rarity` only, and a fame edit reaches the tiers at the next run. With `Game__UseObservedRarity=true` the tier follows the blend. Either way the job never changes the tier of a prompt in the puzzle for the current UTC date (the job runs at 03:00, inside that day), so a prompt's points stay the same from 00:00 to 24:00 UTC. A host cron call is `SELECT recompute_prompt_answer_rarity(20, false);`. Re-apply `db/005_rarity_recompute.sql` after pulling this change: it drops the old one-argument function and creates the new one. `assign_prompt_answer_tiers()` (the import step) still re-tiers whatever you run it on, so don't run it for today's prompts.
+
 ### API in Docker
 
 Build the image from the repo root:
