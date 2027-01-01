@@ -13,6 +13,7 @@ A Truepeak Software LLC game. The [purpose note](docs/product-purpose.md) is the
 - [Redis](docs/adr/0006-redis-decision.md). Proposed. Not now: shared rate limits come from the proxy, the CDN covers today's puzzle, and the load tests show no other need.
 - [Observed rarity](docs/adr/0007-observed-rarity.md). Proposed. Observed data stays off until a prompt has enough plays, ranks answers inside the prompt, and moves a tier by at most one. Simulation in [docs/research/rarity-tier-simulation.md](docs/research/rarity-tier-simulation.md).
 - [Football theme](docs/adr/0008-football-theme.md). Proposed. You lead 1 to 0 and defend; there is no scoreline, only points per answer, and the top tier is shown as a goal. The bus wording goes and the tiers get new names.
+- [Several guesses](docs/adr/0009-several-guesses.md). Proposed. Three guesses per prompt inside one timer: a wrong guess costs no points, the first correct guess ends the prompt, and "Did you mean" and a repeated guess use no attempt. Amends the one-attempt rule in ADR 0004.
 - [Answer judging](docs/adr/0004-answer-judging.md). The server is the only judge. No autocomplete, and no model during play.
 
 ## Research
