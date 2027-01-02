@@ -5,7 +5,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ParkTheBus.Api.Tests;
 
-internal sealed class ApiFactory(string connectionString, TestClock clock) : WebApplicationFactory<Program>
+internal sealed class ApiFactory(string connectionString, TestClock clock, int maxAttempts = 1)
+    : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
     {
@@ -13,6 +14,7 @@ internal sealed class ApiFactory(string connectionString, TestClock clock) : Web
         builder.UseSetting("Game:PlayPermitLimit", "10000");
         builder.UseSetting("Game:PlayWindowSeconds", "60");
         builder.UseSetting("Game:PromptDurationSeconds", "25");
+        builder.UseSetting("Game:MaxAttempts", maxAttempts.ToString());
         builder.UseSetting("Game:EnableRarityRecomputeHostedService", "false");
         builder.UseSetting("Game:RarityPriorStrength", "20");
         builder.ConfigureTestServices(services =>
