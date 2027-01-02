@@ -20,6 +20,10 @@ public sealed class GameOptions
     // Either way the tiers of today's puzzle do not change during its UTC date.
     public bool UseObservedRarity { get; set; } = false;
 
+    // Issue #156, ADR 0009. Guesses per prompt inside one timer. 1 keeps the first
+    // judged guess final; the game screen asks for more in #157.
+    public int MaxAttempts { get; set; } = 1;
+
     public int RarityRecomputeHourUtc { get; set; } = 3;
 
     public bool EnableRarityRecomputeHostedService { get; set; } = true;

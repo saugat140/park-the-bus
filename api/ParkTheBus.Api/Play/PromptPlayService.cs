@@ -57,7 +57,13 @@ public sealed class PromptPlayService(
             startedAt = AsUtc((DateTime)(await existing.ExecuteScalarAsync(cancellationToken))!);
         }
 
-        return new StartPromptResponse(startedAt, startedAt.AddSeconds(duration), duration);
+        var used = await CountAttemptsAsync(puzzleDate, promptId, sessionId, cancellationToken);
+        return new StartPromptResponse(
+            startedAt,
+            startedAt.AddSeconds(duration),
+            duration,
+            MaxAttempts,
+            used);
     }
 
     // Issue #112. A prompt started just before 00:00 UTC is stored under that day's
@@ -92,6 +98,9 @@ public sealed class PromptPlayService(
             : today;
     }
 
+    // Issue #156, ADR 0009. Up to MaxAttempts guesses per prompt inside one timer. The first
+    // correct guess, the last allowed guess, or the deadline ends the prompt with one
+    // submissions row. A guess that leaves attempts reveals nothing.
     public async Task<AnswerResult> AnswerAsync(
         DateOnly puzzleDate,
         long promptId,
@@ -115,19 +124,17 @@ public sealed class PromptPlayService(
 
         if (now >= start.Value.AddSeconds(duration))
         {
-            var timedOut = await FinishAsync(
+            return await RecordAsync(
                 puzzleDate,
                 promptId,
                 request.SessionId,
-                text,
-                matchedEntityId: null,
-                correct: false,
-                points: 0,
-                AnswerOutcomes.TimedOut,
-                matched: null,
+                new Judged(text, null, Correct: false, Points: 0, AnswerOutcomes.TimedOut, null, IsTimeout: true),
                 cancellationToken);
-            return AnswerResult.Ok(timedOut);
         }
+
+        // Blank input is not a guess: no attempt is used and nothing is written.
+        if (string.IsNullOrWhiteSpace(text))
+            return AnswerResult.Ok(await UnfinishedAsync(puzzleDate, promptId, request.SessionId, cancellationToken));
 
         var matches = await MatchAsync(promptId, text, cancellationToken);
         if (matches.Count > 1)
@@ -135,6 +142,9 @@ public sealed class PromptPlayService(
             var selected = SelectMatch(matches, request.Disambiguation);
             if (selected is null)
             {
+                // "Did you mean" is free: it is not a guess.
+                var left = MaxAttempts
+                    - await CountAttemptsAsync(puzzleDate, promptId, request.SessionId, cancellationToken);
                 return AnswerResult.Ok(new AnswerPromptResponse(
                     AnswerOutcomes.Ambiguous,
                     0,
@@ -142,7 +152,8 @@ public sealed class PromptPlayService(
                     null,
                     null,
                     matches.Select(m => new AnswerChoice(m.Name, m.Disambiguation)).ToArray(),
-                    null));
+                    null,
+                    AttemptsLeft: left));
             }
 
             matches = [selected];
@@ -152,32 +163,239 @@ public sealed class PromptPlayService(
         {
             var match = matches[0];
             var points = await ScoreAsync(promptId, match.EntityId, cancellationToken) ?? 0;
-            var correct = await FinishAsync(
+            return await RecordAsync(
                 puzzleDate,
                 promptId,
                 request.SessionId,
-                text,
-                match.EntityId,
-                correct: true,
-                points,
-                AnswerOutcomes.Correct,
-                new AnswerChoice(match.Name, match.Disambiguation),
+                new Judged(
+                    text,
+                    match.EntityId,
+                    Correct: true,
+                    points,
+                    AnswerOutcomes.Correct,
+                    new AnswerChoice(match.Name, match.Disambiguation),
+                    IsTimeout: false),
                 cancellationToken);
-            return AnswerResult.Ok(correct);
         }
 
-        var incorrect = await FinishAsync(
+        return await RecordAsync(
             puzzleDate,
             promptId,
             request.SessionId,
-            text,
-            matchedEntityId: null,
-            correct: false,
-            points: 0,
-            AnswerOutcomes.Incorrect,
-            matched: null,
+            new Judged(text, null, Correct: false, Points: 0, AnswerOutcomes.Incorrect, null, IsTimeout: false),
             cancellationToken);
-        return AnswerResult.Ok(incorrect);
+    }
+
+    private int MaxAttempts => Math.Clamp(options.Value.MaxAttempts, 1, 5);
+
+    private async Task<int> CountAttemptsAsync(
+        DateOnly puzzleDate,
+        long promptId,
+        Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand(
+            """
+            SELECT count(*)::integer
+            FROM attempts
+            WHERE puzzle_date = @puzzle_date
+              AND prompt_id = @prompt_id
+              AND session_id = @session_id
+            """);
+        command.Parameters.Add(new NpgsqlParameter("puzzle_date", NpgsqlDbType.Date) { Value = puzzleDate });
+        command.Parameters.AddWithValue("prompt_id", promptId);
+        command.Parameters.AddWithValue("session_id", sessionId);
+        return Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken));
+    }
+
+    // A guess that did not end the prompt: no answer list, no matched answer, no reveal.
+    private async Task<AnswerPromptResponse> UnfinishedAsync(
+        DateOnly puzzleDate,
+        long promptId,
+        Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        var used = await CountAttemptsAsync(puzzleDate, promptId, sessionId, cancellationToken);
+        return UnfinishedResponse(MaxAttempts - used);
+    }
+
+    private static AnswerPromptResponse UnfinishedResponse(int attemptsLeft) =>
+        new(AnswerOutcomes.Incorrect, 0, null, null, null, null, null, AttemptsLeft: attemptsLeft);
+
+    private sealed record Judged(
+        string Text,
+        long? MatchedEntityId,
+        bool Correct,
+        int Points,
+        string Outcome,
+        AnswerChoice? Matched,
+        bool IsTimeout);
+
+    // The locked part. The prompt_starts row of this session and prompt is the lock, so two
+    // requests for one session run one after the other and only one can write the result.
+    private async Task<AnswerResult> RecordAsync(
+        DateOnly puzzleDate,
+        long promptId,
+        Guid sessionId,
+        Judged judged,
+        CancellationToken cancellationToken)
+    {
+        var maxAttempts = MaxAttempts;
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        NpgsqlCommand Command(string sql)
+        {
+            var command = new NpgsqlCommand(sql, connection, transaction);
+            command.Parameters.Add(new NpgsqlParameter("puzzle_date", NpgsqlDbType.Date) { Value = puzzleDate });
+            command.Parameters.AddWithValue("prompt_id", promptId);
+            command.Parameters.AddWithValue("session_id", sessionId);
+            return command;
+        }
+
+        await using (var @lock = Command(
+                         """
+                         SELECT 1
+                         FROM prompt_starts
+                         WHERE puzzle_date = @puzzle_date
+                           AND prompt_id = @prompt_id
+                           AND session_id = @session_id
+                         FOR UPDATE
+                         """))
+        {
+            if (await @lock.ExecuteScalarAsync(cancellationToken) is null)
+                return AnswerResult.NotStarted();
+        }
+
+        await using (var finished = Command(
+                         """
+                         SELECT 1
+                         FROM submissions
+                         WHERE puzzle_date = @puzzle_date
+                           AND prompt_id = @prompt_id
+                           AND session_id = @session_id
+                         """))
+        {
+            if (await finished.ExecuteScalarAsync(cancellationToken) is not null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return await ReplayFinishedAsync(puzzleDate, promptId, sessionId, cancellationToken);
+            }
+        }
+
+        int used;
+        await using (var count = Command(
+                         """
+                         SELECT count(*)::integer
+                         FROM attempts
+                         WHERE puzzle_date = @puzzle_date
+                           AND prompt_id = @prompt_id
+                           AND session_id = @session_id
+                         """))
+        {
+            used = Convert.ToInt32(await count.ExecuteScalarAsync(cancellationToken));
+        }
+
+        var attemptNumber = used + 1;
+        var ends = judged.IsTimeout || judged.Correct || attemptNumber >= maxAttempts;
+
+        if (!judged.IsTimeout)
+        {
+            if (!judged.Correct)
+            {
+                // The same guess again, in other letters or punctuation, is answered from the record.
+                await using var repeated = Command(
+                    """
+                    SELECT 1
+                    FROM attempts
+                    WHERE puzzle_date = @puzzle_date
+                      AND prompt_id = @prompt_id
+                      AND session_id = @session_id
+                      AND normalized_input = normalize_answer(@raw_input)
+                    LIMIT 1
+                    """);
+                repeated.Parameters.AddWithValue("raw_input", judged.Text);
+                if (await repeated.ExecuteScalarAsync(cancellationToken) is not null)
+                {
+                    await transaction.CommitAsync(cancellationToken);
+                    return AnswerResult.Ok(UnfinishedResponse(maxAttempts - used));
+                }
+            }
+
+            await using var insertAttempt = Command(
+                """
+                INSERT INTO attempts (
+                  puzzle_date, prompt_id, session_id, attempt_number,
+                  raw_input, matched_entity_id, correct)
+                VALUES (
+                  @puzzle_date, @prompt_id, @session_id, @attempt_number,
+                  @raw_input, @matched_entity_id, @correct)
+                """);
+            insertAttempt.Parameters.Add(new NpgsqlParameter("attempt_number", NpgsqlDbType.Smallint)
+            {
+                Value = (short)attemptNumber
+            });
+            insertAttempt.Parameters.AddWithValue("raw_input", judged.Text);
+            insertAttempt.Parameters.Add(new NpgsqlParameter("matched_entity_id", NpgsqlDbType.Bigint)
+            {
+                Value = judged.MatchedEntityId is null ? DBNull.Value : judged.MatchedEntityId.Value
+            });
+            insertAttempt.Parameters.AddWithValue("correct", judged.Correct);
+            await insertAttempt.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        if (!ends)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return AnswerResult.Ok(UnfinishedResponse(maxAttempts - attemptNumber));
+        }
+
+        await using (var insertSubmission = Command(
+                         """
+                         INSERT INTO submissions (
+                           puzzle_date, prompt_id, session_id, raw_input,
+                           matched_entity_id, correct, points)
+                         VALUES (
+                           @puzzle_date, @prompt_id, @session_id, @raw_input,
+                           @matched_entity_id, @correct, @points)
+                         ON CONFLICT (puzzle_date, prompt_id, session_id) DO NOTHING
+                         """))
+        {
+            insertSubmission.Parameters.AddWithValue("raw_input", judged.Text);
+            insertSubmission.Parameters.Add(new NpgsqlParameter("matched_entity_id", NpgsqlDbType.Bigint)
+            {
+                Value = judged.MatchedEntityId is null ? DBNull.Value : judged.MatchedEntityId.Value
+            });
+            insertSubmission.Parameters.AddWithValue("correct", judged.Correct);
+            insertSubmission.Parameters.AddWithValue("points", judged.Points);
+            if (await insertSubmission.ExecuteNonQueryAsync(cancellationToken) == 0)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return await ReplayFinishedAsync(puzzleDate, promptId, sessionId, cancellationToken);
+            }
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+
+        // Built after the commit so that no second pooled connection is held under the lock.
+        return AnswerResult.Ok(await BuildFinishedResponseAsync(
+            puzzleDate,
+            promptId,
+            judged.Outcome,
+            judged.Points,
+            judged.Matched,
+            judged.MatchedEntityId,
+            cancellationToken));
+    }
+
+    private async Task<AnswerResult> ReplayFinishedAsync(
+        DateOnly puzzleDate,
+        long promptId,
+        Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        var existing = await ReadSubmissionAsync(puzzleDate, promptId, sessionId, cancellationToken);
+        return existing is null ? AnswerResult.NotStarted() : AnswerResult.Conflict(existing);
     }
 
     private async Task<bool> IsPlayablePromptAsync(
@@ -313,49 +531,6 @@ public sealed class PromptPlayService(
         return Convert.ToInt32(value);
     }
 
-    private async Task<AnswerPromptResponse> FinishAsync(
-        DateOnly puzzleDate,
-        long promptId,
-        Guid sessionId,
-        string rawInput,
-        long? matchedEntityId,
-        bool correct,
-        int points,
-        string outcome,
-        AnswerChoice? matched,
-        CancellationToken cancellationToken)
-    {
-        await using var command = dataSource.CreateCommand(
-            """
-            INSERT INTO submissions (
-              puzzle_date, prompt_id, session_id, raw_input,
-              matched_entity_id, correct, points)
-            VALUES (
-              @puzzle_date, @prompt_id, @session_id, @raw_input,
-              @matched_entity_id, @correct, @points)
-            """);
-        command.Parameters.Add(new NpgsqlParameter("puzzle_date", NpgsqlDbType.Date) { Value = puzzleDate });
-        command.Parameters.AddWithValue("prompt_id", promptId);
-        command.Parameters.AddWithValue("session_id", sessionId);
-        command.Parameters.AddWithValue("raw_input", rawInput);
-        command.Parameters.Add(new NpgsqlParameter("matched_entity_id", NpgsqlDbType.Bigint)
-        {
-            Value = matchedEntityId is null ? DBNull.Value : matchedEntityId.Value
-        });
-        command.Parameters.AddWithValue("correct", correct);
-        command.Parameters.AddWithValue("points", points);
-        await command.ExecuteNonQueryAsync(cancellationToken);
-
-        return await BuildFinishedResponseAsync(
-            puzzleDate,
-            promptId,
-            outcome,
-            points,
-            matched,
-            matchedEntityId,
-            cancellationToken);
-    }
-
     private async Task<AnswerPromptResponse> BuildFinishedResponseAsync(
         DateOnly puzzleDate,
         long promptId,
@@ -387,7 +562,8 @@ public sealed class PromptPlayService(
             matchedShare,
             null,
             answers,
-            sampleSize);
+            sampleSize,
+            outcome == AnswerOutcomes.Incorrect ? 0 : null);
     }
 
     private async Task<string?> ReadTierNameAsync(
