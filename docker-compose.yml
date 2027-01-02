@@ -15,6 +15,7 @@ services:
       - ./db/001_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./db/004_tier_assignment.sql:/docker-entrypoint-initdb.d/04-tier-assignment.sql:ro
       - ./db/005_rarity_recompute.sql:/docker-entrypoint-initdb.d/05-rarity-recompute.sql:ro
+      - ./db/006_attempts.sql:/docker-entrypoint-initdb.d/06-attempts.sql:ro
       - ./db/seed/local_seed.sql:/docker-entrypoint-initdb.d/10-local-seed.sql:ro
     healthcheck:
       # Over TCP: during first-time setup PostgreSQL only listens on its socket,

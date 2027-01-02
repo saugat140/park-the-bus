@@ -17,7 +17,8 @@ public sealed class PostgresFixture : IAsyncLifetime
                  {
                      Path.Combine("db", "001_schema.sql"),
                      Path.Combine("db", "004_tier_assignment.sql"),
-                     Path.Combine("db", "005_rarity_recompute.sql")
+                     Path.Combine("db", "005_rarity_recompute.sql"),
+                     Path.Combine("db", "006_attempts.sql")
                  })
         {
             var path = FindRepoFile(relative);
@@ -38,6 +39,7 @@ public sealed class PostgresFixture : IAsyncLifetime
         await using (var clear = dataSource.CreateCommand(
                          """
                          DELETE FROM answer_reports;
+                         DELETE FROM attempts;
                          DELETE FROM submissions;
                          DELETE FROM prompt_starts;
                          """))
